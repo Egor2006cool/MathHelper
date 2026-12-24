@@ -1,0 +1,559 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Тьютор — Платформа для преподавателя</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Сайдбар -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3>Тьютор</h3>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button class="btn-add" onclick="document.getElementById('add-student-modal').showModal()">+ Добавить</button>
+                    <button type="button" class="btn-logout" title="Выйти из системы" onclick="logoutTutor()">🚪</button>
+                </div>
+            </div>
+
+            <div id="btn-sidebar-home" class="nav-home-btn active" onclick="openHomePage()">
+                <span>🏠</span> <span>Все ученики (Главная)</span>
+            </div>
+
+            <div class="sidebar-divider">Список учеников</div>
+            <div id="students-list"></div>
+
+            <!-- Панель резервного копирования внизу сайдбара -->
+            <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 8px;">
+                <button type="button" class="btn-secondary" style="flex: 1; font-size: 11px; padding: 6px 4px;" onclick="downloadDataBackup()" title="Скачать резервную копию базы">
+                    💾 Экспорт
+                </button>
+                <button type="button" class="btn-secondary" style="flex: 1; font-size: 11px; padding: 6px 4px;" onclick="document.getElementById('backup-file-input').click()" title="Восстановить базу из файла">
+                    📂 Импорт
+                </button>
+                <input type="file" id="backup-file-input" accept=".json" style="display: none;" onchange="handleBackupFileSelect(event)">
+            </div>
+        </div>
+
+        <!-- Основная панель -->
+        <div class="main-panel">
+            <div class="header-title">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <h2 id="panel-title">Все ученики</h2>
+                                <button id="btn-edit-student" class="btn-edit" style="display: none;" onclick="openEditStudentModal()">✏️ Изменить</button>
+                            </div>
+                            <p id="panel-desc">Сводка успеваемости и средние метрики</p>
+                        </div>
+                        <div id="panel-score-badge" style="display: none; text-align: right; background: #f8fafc; border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px;">
+                            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Готовность к ЦТ / ЦЭ</span>
+                            <div id="panel-score-value" style="font-size: 20px; font-weight: 800; color: var(--primary); line-height: 1.1;">—</div>
+                            <span id="panel-score-range" style="font-size: 10px; color: var(--text-muted);">вилка: —</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="panel-actions" style="display: flex; gap: 10px; align-items: center;">
+                    <button id="btn-back-home" class="btn-secondary" style="display: none;" onclick="openHomePage()">← Все ученики</button>
+                    <button id="btn-open-hw" class="btn-secondary" style="display: none; border-color: #cbd5e1;" onclick="openHomeworkView()">
+                        📚 ДЗ <span id="hw-badge" class="hw-badge-count" style="display: none;">0</span>
+                    </button>
+                    <button id="btn-add-custom-tasks" class="btn-secondary" style="display: none; border-color: #cbd5e1; font-weight: 600;" onclick="openCustomTasksModal()">
+                        ➕ Добавить задания
+                    </button>
+                    <button id="btn-mistakes-open" class="btn-warning-action" style="display: none;" onclick="openMistakesModal()">⚡ Работа над ошибками</button>
+                    <button id="btn-toggle-view" class="btn-primary" style="display: none;" onclick="toggleView()">Сгенерировать задания</button>
+                </div>
+            </div>
+
+            <!-- ВИД 0: ГЛАВНАЯ СТРАНИЦА -->
+            <div id="view-home">
+                <div id="students-home-grid" class="home-grid"></div>
+            </div>
+
+            <!-- ВИД 1: ДАШБОРД -->
+            <div id="view-dashboard">
+                <div id="student-notes-card" class="teacher-notes-banner" style="display: none;">
+                    <div>
+                        <b>📝 Заметки репетитора:</b>
+                        <div id="student-notes-text" class="teacher-notes-text" style="margin-top: 4px;"></div>
+                    </div>
+                    <button class="btn-edit" style="padding: 2px 8px; font-size: 11px;" onclick="openEditStudentModal()">Изменить</button>
+                </div>
+
+                <div id="foundational-gaps-banner" style="display: none; background: #eff6ff; border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span style="font-size: 16px;">💡</span>
+                        <b style="color: #1e40af; font-size: 14px;">Рекомендация по устранению фундаментальных пробелов:</b>
+                    </div>
+                    <div id="foundational-gaps-list" style="font-size: 13px; color: #1e3a8a; line-height: 1.5;"></div>
+                </div>
+
+                <div class="subject-tabs" id="subject-tabs-container"></div>
+                <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                    <button type="button" class="tab-btn active" id="btn-view-topics" onclick="switchStudentSubTab('topics')">
+                        📊 Темы и навыки
+                    </button>
+                    <button type="button" class="tab-btn" id="btn-view-history" onclick="switchStudentSubTab('history')">
+                        📅 Журнал уроков (<span id="history-sessions-badge">0</span>)
+                    </button>
+                </div>
+                <div id="metrics-container"></div>
+                <!-- Контейнер хроники проведенных уроков и графика динамики -->
+                <div id="lesson-history-container" style="display: none;">
+                    <div id="history-chart-card" class="history-chart-card" style="display: none;">
+                        <div class="history-chart-header">
+                            <div>
+                                <span class="history-chart-title">📈 Динамика прогнозируемого балла ЦТ / ЦЭ</span>
+                                <span id="history-pace-stat" class="history-pace-badge">Темп: рассчитывается...</span>
+                            </div>
+                            <div id="history-chart-target-hint" style="font-size: 11px; color: var(--text-muted);">
+                                Шкала РИКЗ (0–100)
+                            </div>
+                        </div>
+                        <div id="history-chart-wrapper" class="history-chart-svg-container"></div>
+                    </div>
+                    <div id="history-timeline-list"></div>
+                </div>
+            </div>
+
+            <!-- ВИД 2: ГЕНЕРАТОР ЗАДАЧ -->
+            <div id="view-generator">
+                <!-- Скрытое поле для обратной совместимости вызовов -->
+                <input type="hidden" id="prompt" value="">
+
+                <!-- Информационная плашка активного урока -->
+                <div id="lesson-workspace-header" style="background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; gap: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 20px;">📝</span>
+                            <b style="font-size: 16px; color: var(--text-main);" id="lesson-header-title">Тренировочная работа</b>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="lesson-header-desc">
+                            Сформируйте список заданий через панель тем снизу или загрузите свои номера.
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn-secondary" style="font-weight: 600;" onclick="toggleView()">
+                            ← К списку тем
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Скрытая кнопка для фонового обработчика -->
+                <button id="generate-btn" style="display: none;"></button>
+
+                <!-- Панель фоновой генерации (не закрывает текущие задачи) -->
+                <div id="bg-generation-panel" style="display: none; margin-top: 15px; padding: 14px; background: #f8fafc; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span id="bg-gen-status-text" style="font-size: 13px; font-weight: 600; color: var(--text-main);">Инициализация фоновой генерации...</span>
+                        <span id="bg-gen-pct" style="font-size: 13px; font-weight: 700; color: var(--primary);">0%</span>
+                    </div>
+                    <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
+                        <div id="bg-gen-progress-fill" style="width: 0%; height: 100%; background: var(--primary); transition: width 0.3s ease;"></div>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+                        ⚡ Генерация выполняется в фоне. Вы можете продолжать оценивать текущие задания ученика ниже.
+                    </div>
+                </div>
+
+                <!-- Панель уведомления о готовности нового пула -->
+                <div id="incoming-tasks-banner" style="display: none; margin-top: 15px; padding: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--primary); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px;">
+                        <div>
+                            <b style="color: #1e40af; font-size: 14px;" id="incoming-banner-title">🎉 Новые задания готовы!</b>
+                            <div style="font-size: 13px; color: #1e3a8a; margin-top: 4px;" id="incoming-banner-desc">
+                                Сгенерирован новый блок заданий. Что сделать с текущим уроком?
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+                        <button class="btn-primary" style="padding: 8px 14px; font-size: 13px;" onclick="applySaveAndSwitchToNew()">
+                            💾 Сохранить решённые и открыть новые
+                        </button>
+                        <button class="btn-secondary" style="padding: 8px 14px; font-size: 13px; background: #fff7ed; border-color: #ffedd5; color: #c2410c; font-weight: 600;" onclick="applySendRemainingAndIncomingToHW()">
+                            📦 Оставшиеся + новые отправить в ДЗ
+                        </button>
+                        <button class="btn-secondary" style="padding: 8px 14px; font-size: 13px; background: white;" onclick="applyAppendIncomingTasks()">
+                            ➕ Добавить новые в конец урока
+                        </button>
+                        <button class="btn-secondary" style="padding: 8px 14px; font-size: 13px; background: transparent; border-color: transparent; color: var(--text-muted);" onclick="dismissIncomingTasks()">
+                            Отклонить
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Рабочая область текущих заданий урока -->
+                <div id="response-container" style="display: none; margin-top: 20px;">
+                    <div style="margin-bottom: 10px;">
+                        <span id="status-text" class="status-badge" style="display: none;">Предпросмотр пула</span>
+                    </div>
+                    <div class="task-card" id="response-content"></div>
+
+                    <div class="review-controls" id="review-controls" style="display: none; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn-reject" onclick="sendRequest()">🔄 Переделать</button>
+                        <button class="btn-secondary" id="btn-copy-tasks" onclick="copyTasksForStudent()" style="border-color: #cbd5e1; font-weight: 600;">
+                            📋 Скопировать для ученика
+                        </button>
+                        <button class="btn-accept" onclick="acceptAndParseTasks()">✅ Принять и перейти к решению</button>
+                        <button type="button" class="btn-secondary" id="btn-print-tasks" onclick="openPrintModal()">
+                            🖨️ Печать / PDF
+                        </button>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button class="btn-save" id="save-results-btn" style="margin-top: 0; flex: 2;" onclick="saveMetricsToDB()">💾 Сохранить решённые в профиль</button>
+                        <button class="btn-secondary" id="btn-send-hw-remaining" style="display: none; flex: 1; border-color: #fed7aa; background: #fff7ed; color: #9a3412; font-weight: 600;" onclick="sendRemainingLessonTasksToHW()">
+                            📦 Остаток — в ДЗ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВИД 3: ДЕТАЛЬНЫЙ ПРОСМОТР МЕТРИКИ -->
+            <div id="view-metric-detail">
+                <div class="detail-top-nav">
+                    <button class="btn-secondary" onclick="closeMetricDetail()">← Назад к дашборду</button>
+                    <span id="detail-metric-stat" style="font-weight: 600; font-size: 14px; color: var(--text-muted);"></span>
+                </div>
+
+                <h3 id="detail-topic-title" style="margin-top: 0; margin-bottom: 15px; font-size: 20px;"></h3>
+
+                <div class="detail-toolbar">
+                    <div class="toolbar-group">
+                        <label>Статус:</label>
+                        <select id="filter-attempt" class="toolbar-select" onchange="renderMetricDetailTasks()">
+                            <option value="all">Все задания</option>
+                            <option value="gaveup">Только сдался ❌</option>
+                            <option value="1">С 1-й попытки 🟢</option>
+                            <option value="2">Со 2-й попытки</option>
+                            <option value="3">С 3-й попытки</option>
+                            <option value="4">С 4-й попытки</option>
+                            <option value="5">С 5-й попытки</option>
+                        </select>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <label>Сортировка по дате:</label>
+                        <select id="sort-date" class="toolbar-select" onchange="renderMetricDetailTasks()">
+                            <option value="desc">Сначала новые ↓</option>
+                            <option value="asc">Сначала старые ↑</option>
+                        </select>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <label>Сортировка по попыткам:</label>
+                        <select id="sort-attempt" class="toolbar-select" onchange="renderMetricDetailTasks()">
+                            <option value="none">По умолчанию</option>
+                            <option value="best">Сначала успешные (1-я → Сдался)</option>
+                            <option value="worst">Сначала сложные (Сдался → 1-я)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="metric-tasks-list"></div>
+            </div>
+
+            <!-- ВИД 4: РАБОТА НАД ОШИБКАМИ -->
+            <div id="view-mistakes-workout">
+                <div class="detail-top-nav">
+                    <button class="btn-secondary" onclick="closeMistakesWorkout()">← Отмена и возврат</button>
+                    <span id="mistakes-count-stat" style="font-weight: 600; font-size: 14px; color: #c2410c;"></span>
+                </div>
+
+                <div style="background: #fff7ed; border-left: 4px solid var(--warning); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px;">
+                    <b style="color: #9a3412;">⚡ Режим повторного решения проблемных заданий</b>
+                    <div style="font-size: 13px; color: #7c2d12; margin-top: 4px;">
+                        Отметьте новые попытки ученика. При нажатии «Сохранить» оценки и проценты в карточке ученика будут автоматически пересчитаны в сторону улучшения.
+                    </div>
+                </div>
+
+                <div class="task-card" style="padding: 10px 20px;">
+                    <div id="mistakes-tasks-list"></div>
+                </div>
+
+                <button class="btn-primary" style="width: 100%; margin-top: 20px; padding: 14px; font-size: 15px;" onclick="saveMistakesResults()">
+                    💾 Сохранить обновленные результаты в профиль
+                </button>
+            </div>
+
+            <!-- ВИД 5: ПРОВЕРКА ДОМАШНЕГО ЗАДАНИЯ -->
+            <div id="view-homework" style="display: none;">
+                <div class="detail-top-nav">
+                    <button class="btn-secondary" onclick="closeHomeworkView()">← Назад к дашборду</button>
+                    <span id="hw-status-stat" style="font-weight: 600; font-size: 14px; color: var(--text-main);"></span>
+                </div>
+
+                <div style="background: #f0fdf4; border-left: 4px solid var(--success); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <b style="color: #166534; font-size: 14px;">📚 Домашнее задание ученика</b>
+                        <div style="font-size: 13px; color: #14532d; margin-top: 2px;">
+                            Принцип проверки: <b>«Всё или ничего»</b>. За правильный ответ начисляется полный балл с учетом сложности, за неверный — 0.
+                        </div>
+                    </div>
+                    <button class="btn-secondary" style="background: white; font-weight: 600;" onclick="copyActiveHomeworkForStudent()">
+                        📋 Скопировать текст ДЗ
+                    </button>
+                </div>
+
+                <div class="task-card" style="padding: 10px 20px;">
+                    <div id="homework-tasks-list"></div>
+                </div>
+
+                <button class="btn-primary" style="width: 100%; margin-top: 20px; padding: 14px; font-size: 15px;" onclick="submitCheckedHomework()">
+                    💾 Проверить ДЗ и сохранить результат в профиль
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <dialog id="mistakes-filter-modal">
+        <h3 style="margin-top: 0; color: #9a3412;">⚡ Работа над ошибками</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+            Укажите категории заданий ученика, которые необходимо взять в отработку:
+        </p>
+        <div class="filter-checkbox-grid">
+            <label class="filter-checkbox-label">
+                <input type="checkbox" id="m-chk-gaveup" checked onchange="updateMistakesCountPreview()">
+                <span>Сдался ❌</span>
+            </label>
+            <label class="filter-checkbox-label">
+                <input type="checkbox" id="m-chk-5" checked onchange="updateMistakesCountPreview()">
+                <span>С 5-й попытки</span>
+            </label>
+            <label class="filter-checkbox-label">
+                <input type="checkbox" id="m-chk-4" checked onchange="updateMistakesCountPreview()">
+                <span>С 4-й попытки</span>
+            </label>
+            <label class="filter-checkbox-label">
+                <input type="checkbox" id="m-chk-3" checked onchange="updateMistakesCountPreview()">
+                <span>С 3-й попытки</span>
+            </label>
+            <label class="filter-checkbox-label">
+                <input type="checkbox" id="m-chk-2" onchange="updateMistakesCountPreview()">
+                <span>Со 2-й попытки</span>
+            </label>
+        </div>
+        <div id="mistakes-preview-text" style="font-size: 13px; font-weight: 600; color: var(--primary); margin-bottom: 15px;">
+            Найдено подходящих заданий: 0
+        </div>
+        <div class="dialog-btns">
+            <button class="btn-secondary" style="flex: 1;" onclick="document.getElementById('mistakes-filter-modal').close()">Отмена</button>
+            <button class="btn-primary" id="btn-start-mistakes" style="flex: 2;" onclick="startMistakesWorkout()">🚀 Начать отработку</button>
+        </div>
+    </dialog>
+
+    <dialog id="add-student-modal">
+        <h3 style="margin-top: 0;">Новый ученик</h3>
+        <label>Имя и Фамилия</label>
+        <input type="text" id="new-student-name" class="dialog-input" placeholder="Например: Петр Смирнов">
+
+        <label>Класс обучения</label>
+        <select id="new-student-grade" class="dialog-input" style="background: white;">
+            <option value="5">5 класс</option>
+            <option value="6">6 класс</option>
+            <option value="7">7 класс</option>
+            <option value="8">8 класс</option>
+            <option value="9" selected>9 класс</option>
+            <option value="10">10 класс</option>
+            <option value="11">11 класс</option>
+        </select>
+
+        <label>Цель / Направление подготовки</label>
+        <input type="text" id="new-student-desc" class="dialog-input" placeholder="Например: подготовка к ОГЭ / ЦЭ">
+
+        <label>Заметки репетитора</label>
+        <textarea id="new-student-notes" class="dialog-input" style="height: 70px; resize: vertical;" placeholder="Слабые места, особенности..."></textarea>
+
+        <div class="dialog-btns">
+            <button class="btn-secondary" style="flex: 1;" onclick="document.getElementById('add-student-modal').close()">Отмена</button>
+            <button class="btn-primary" id="btn-create-student" style="flex: 1;" onclick="addStudent()">Добавить</button>
+        </div>
+    </dialog>
+
+    <dialog id="edit-student-modal">
+        <h3 style="margin-top: 0;">Редактирование профиля</h3>
+        <label>Имя и Фамилия</label>
+        <input type="text" id="edit-student-name" class="dialog-input">
+
+        <label>Класс обучения</label>
+        <select id="edit-student-grade" class="dialog-input" style="background: white;">
+            <option value="5">5 класс</option>
+            <option value="6">6 класс</option>
+            <option value="7">7 класс</option>
+            <option value="8">8 класс</option>
+            <option value="9">9 класс</option>
+            <option value="10">10 класс</option>
+            <option value="11">11 класс</option>
+        </select>
+
+        <label>Цель / Направление подготовки</label>
+        <input type="text" id="edit-student-desc" class="dialog-input">
+
+        <label>Заметки репетитора</label>
+        <textarea id="edit-student-notes" class="dialog-input" style="height: 85px; resize: vertical;"></textarea>
+
+        <div class="dialog-btns" style="justify-content: space-between;">
+            <button class="btn-secondary" style="color: var(--danger); border-color: #fecaca; background: #fef2f2;" onclick="deleteCurrentStudent()">Удалить ученика</button>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-secondary" onclick="document.getElementById('edit-student-modal').close()">Отмена</button>
+                <button class="btn-primary" onclick="saveStudentEdit()">Сохранить</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Модальное окно авторизации -->
+    <dialog id="login-modal" style="text-align: center;" oncancel="event.preventDefault()">
+        <h3 style="margin-top: 0;">🔒 Вход в систему</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;">
+            Введите пароль преподавателя для доступа к данным учеников
+        </p>
+        <input type="password" id="login-password-input" class="dialog-input" placeholder="Пароль репетитора" onkeydown="if(event.key==='Enter') submitLogin()">
+        <div id="login-error-msg" style="color: var(--danger); font-size: 12px; margin-bottom: 10px; display: none;">Неверный пароль!</div>
+        <button class="btn-primary" style="width: 100%; padding: 12px;" onclick="submitLogin()">Войти</button>
+    </dialog>
+
+    <!-- Модальное окно: Добавить свои задания -->
+    <dialog id="custom-tasks-modal" style="max-width: 650px;">
+        <h3 style="margin-top: 0; color: var(--primary);">➕ Добавить свои задания в урок</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+            Вставьте условия заданий (из учебника, сборника или документа). Можно загрузить любое количество номеров.
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 15px;">
+            <label style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 8px; display: block;">
+                Тип вставляемых материалов:
+            </label>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                    <input type="radio" name="custom-task-type" value="no-solution" checked onchange="toggleCustomInputHelp()">
+                    <span><b>Только условия</b> (нейросеть сама найдет решения, ответы и темы)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                    <input type="radio" name="custom-task-type" value="with-solution" onchange="toggleCustomInputHelp()">
+                    <span><b>Уже содержат решения и ответы</b> (отделить решения под кнопку)</span>
+                </label>
+            </div>
+        </div>
+
+        <label for="custom-tasks-textarea" id="custom-input-label" style="font-size: 13px; font-weight: 600;">
+            Текст заданий (каждое с новой строки или под своим номером 1, 2, 3...):
+        </label>
+        <textarea id="custom-tasks-textarea" class="dialog-input" style="height: 180px; resize: vertical; font-family: monospace;" placeholder="1. Решите уравнение 3x - 7 = 14&#10;2. Найдите площадь треугольника со сторонами..."></textarea>
+
+        <div class="dialog-btns">
+            <button class="btn-secondary" style="flex: 1;" onclick="document.getElementById('custom-tasks-modal').close()">Отмена</button>
+            <button class="btn-primary" id="btn-submit-custom-tasks" style="flex: 2;" onclick="submitCustomTasks()">
+                🚀 Загрузить в урок
+            </button>
+        </div>
+    </dialog>
+
+    <!-- ПАНЕЛЬ КОНСТРУКТОРА УРОКА СО СЛОЖНОСТЯМИ -->
+    <div id="quick-topic-dock" style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 860px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 12px 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); z-index: 10000; color: #f8fafc; flex-direction: column; gap: 10px; transition: all 0.25s ease;">
+
+        <!-- Верхняя панель управления -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;" onclick="toggleDockCollapse()" title="Свернуть / Развернуть список тем">
+                <span style="font-size: 22px;">📋</span>
+                <div>
+                    <div id="dock-topics-count" style="font-size: 14px; font-weight: 700; color: #ffffff;">Выбрано тем: 0</div>
+                    <div style="font-size: 12px; color: #94a3b8;">Всего заданий: <b id="dock-total-tasks" style="color: #38bdf8;">0</b></div>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button"
+                        class="btn-secondary"
+                        style="background: rgba(255,255,255,0.12); color: #e2e8f0; border-color: rgba(255,255,255,0.2); font-size: 12px; padding: 8px 12px;"
+                        title="Автоматически распределить легкие, средние и сложные задания по статистике ученика"
+                        onclick="applyAdaptiveDifficultyDistribution()">
+                    🎯 Автоподбор сложности
+                </button>
+                <button type="button"
+                        id="btn-dock-generate"
+                        style="background: #4f46e5; color: #ffffff; border: none; border-radius: 10px; padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);"
+                        onclick="generateFromSelectedTopics()">
+                    🚀 Сформировать (<span id="dock-btn-counter">0</span>)
+                </button>
+                <!-- КНОПКА СВЕРНУТЬ / РАЗВЕРНУТЬ -->
+                <button type="button"
+                        id="btn-dock-toggle-collapse"
+                        style="background: rgba(255,255,255,0.12); color: #e2e8f0; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;"
+                        title="Свернуть / Развернуть панель"
+                        onclick="toggleDockCollapse()">
+                    ▼
+                </button>
+                <!-- КНОПКА СБРОСИТЬ -->
+                <button type="button"
+                        style="background: rgba(255,255,255,0.1); color: #cbd5e1; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+                        title="Сбросить все выбранные темы"
+                        onclick="clearSelectedTopics()">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- Список выбранных тем (скрывается при сворачивании) -->
+        <div id="dock-selected-topics-list" style="max-height: 220px; overflow-y: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+        </div>
+    </div>
+
+    <!-- Модальное окно параметров печати -->
+    <dialog id="print-modal" class="modal-dialog">
+        <div class="modal-header">
+            <h3>Параметры печати / PDF</h3>
+            <button type="button" class="btn-close" onclick="document.getElementById('print-modal').close()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                Сформируйте чистый лист формата А4 для распечатки или сохранения в PDF через диалог печати браузера.
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+                    <input type="radio" name="print-mode" value="student" checked>
+                    <span><b>Вариант для ученика</b> (без ответов и решений)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+                    <input type="radio" name="print-mode" value="tutor">
+                    <span><b>Ключ для репетитора</b> (с полными решениями и ответами)</span>
+                </label>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-bottom: 20px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px;">
+                    <input type="checkbox" id="chk-print-scratchpad" checked>
+                    <span>Оставлять пустое место под каждой задачей для записей ученика</span>
+                </label>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn-secondary" onclick="document.getElementById('print-modal').close()">Отмена</button>
+                <button type="button" class="btn-primary" onclick="executeWorksheetPrint()">🖨️ Открыть диалог печати</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Изолированный контейнер для печати (виден только принтеру) -->
+    <div id="print-worksheet-area" class="print-worksheet-area"></div>
+
+    <!-- Скрипты приложения -->
+    <script src="js/math-render.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/homework.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

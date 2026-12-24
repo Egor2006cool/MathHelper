@@ -1,0 +1,260 @@
+﻿[
+  {
+    "id": 1,
+    "name": "Иван Иванов",
+    "grade": 9,
+    "desc": "база слабая, подготовка к ОГЭ",
+    "notes": "Путается в отрицательных числах при переносе слагаемых.",
+    "disabledTopics": [],
+    "metrics": {
+      "alg-07-linear-eq": {
+        "score": 2.4,
+        "total": 4,
+        "tasks": [
+          {
+            "taskId": "seed-1",
+            "text": "Решите линейное уравнение $2x + 7 = 19$.",
+            "solution": "$2x = 12 \\implies x = 6$. Ответ: $6$",
+            "attempt": 1,
+            "gaveUp": false,
+            "date": "2026-09-20T10:15:00Z",
+            "history": [
+              {
+                "attempt": 1,
+                "gaveUp": false,
+                "date": "2026-09-20T10:15:00Z"
+              }
+            ]
+          },
+          {
+            "taskId": "seed-2",
+            "text": "Найдите корень уравнения $5(x - 3) = 2x + 6$.",
+            "solution": "$5x - 15 = 2x + 6 \\implies 3x = 21 \\implies x = 7$. Ответ: $7$",
+            "attempt": 2,
+            "gaveUp": false,
+            "date": "2026-09-21T11:40:00Z",
+            "history": [
+              {
+                "attempt": 2,
+                "gaveUp": false,
+                "date": "2026-09-21T11:40:00Z"
+              }
+            ]
+          },
+          {
+            "taskId": "seed-3",
+            "text": "Решите уравнение $\\frac{x - 1}{3} = \\frac{2x + 4}{5}$.",
+            "solution": "$5(x - 1) = 3(2x + 4) \\implies 5x - 5 = 6x + 12 \\implies x = -17$. Ответ: $-17$",
+            "attempt": 4,
+            "gaveUp": false,
+            "date": "2026-09-22T09:30:00Z",
+            "history": [
+              {
+                "attempt": 4,
+                "gaveUp": false,
+                "date": "2026-09-22T09:30:00Z"
+              }
+            ]
+          },
+          {
+            "taskId": "seed-4",
+            "text": "Найдите значение переменной $x$: $0.3x - 1.2 = 0.5x + 2.4$.",
+            "solution": "$-0.2x = 3.6 \\implies x = -18$. Ответ: $-18$",
+            "attempt": null,
+            "gaveUp": true,
+            "date": "2026-09-23T14:10:00Z",
+            "history": [
+              {
+                "attempt": null,
+                "gaveUp": true,
+                "date": "2026-09-23T14:10:00Z"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": 2,
+    "name": "Ева",
+    "grade": 11,
+    "desc": "подготовка к ЦТ",
+    "notes": "Только сильные области есть. Нету слабых.\nТригонометрия нужна.",
+    "disabledTopics": [],
+    "metrics": {
+      "alg-11-log-eq": {
+        "score": 4.6,
+        "total": 5,
+        "tasks": [
+          {
+            "taskId": "eva-1",
+            "text": "Решите уравнение $\\log_{3}(2x + 1) = \\log_{3}(x + 4) - 1$.",
+            "solution": "$\\log_3\\frac{2x+1}{x+4} = -1 \\implies \\frac{2x+1}{x+4} = \\frac{1}{3} \\implies 3(2x+1) = x+4 \\implies 5x = 1 \\implies x = 0.2$. ОДЗ выполняется. Ответ: $0.2$",
+            "attempt": 2,
+            "gaveUp": false,
+            "date": "2026-09-23T15:04:32Z",
+            "history": [
+              {
+                "attempt": 2,
+                "gaveUp": false,
+                "date": "2026-09-23T15:04:32Z"
+              }
+            ]
+          },
+          {
+            "taskId": "eva-2",
+            "text": "Решите неравенство $\\log_{0.5}(3x - 2) \\le 2$.",
+            "solution": "ОДЗ: $x > 2/3$. Так как основание $0.5 < 1$, знак меняется: $3x - 2 \\ge 0.25 \\implies 3x \\ge 2.25 \\implies x \\ge 0.75$. С учетом ОДЗ: $[0.75; +\\infty)$. Ответ: $[0.75; +\\infty)$",
+            "attempt": 2,
+            "gaveUp": false,
+            "date": "2026-09-23T15:04:32Z",
+            "history": [
+              {
+                "attempt": 2,
+                "gaveUp": false,
+                "date": "2026-09-23T15:04:32Z"
+              }
+            ]
+          },
+          {
+            "taskId": "eva-3",
+            "text": "Найдите значение выражения $(\\log_2 5 + \\log_4 5) \\cdot \\log_5(1/8)$.",
+            "solution": "$\\log_4 5 = \\frac{1}{2}\\log_2 5$. Тогда $\\frac{3}{2}\\log_2 5 \\cdot (-3\\log_5 2) = -\\frac{9}{2} = -4.5$. Ответ: $-4.5$",
+            "attempt": 3,
+            "gaveUp": false,
+            "date": "2026-09-23T15:04:32Z",
+            "history": [
+              {
+                "attempt": 3,
+                "gaveUp": false,
+                "date": "2026-09-23T15:04:32Z"
+              }
+            ]
+          },
+          {
+            "taskId": "eva-4",
+            "text": "Найдите наибольшее значение функции $f(x) = \\log_2(x^2 - 6x + 14)$ на отрезке $[1; 5]$.",
+            "solution": "Вершина параболы $g(x) = x^2 - 6x + 14$ в точке $x_0 = 3$. На концах: $g(1) = 9$, $g(5) = 9$, в вершине $g(3) = 5$. Максимум равен $\\log_2 9 = 2\\log_2 3$. Ответ: $2\\log_2 3$",
+            "attempt": 1,
+            "gaveUp": false,
+            "date": "2026-09-23T15:04:32Z",
+            "history": [
+              {
+                "attempt": 1,
+                "gaveUp": false,
+                "date": "2026-09-23T15:04:32Z"
+              }
+            ]
+          },
+          {
+            "taskId": "eva-5",
+            "text": "Решите уравнение: $\\log_2(5x - 1) - \\log_2(3x + 1) = 1$.",
+            "solution": "$\\frac{5x-1}{3x+1} = 2 \\implies 5x-1 = 6x+2 \\implies x = -3$. Проверка ОДЗ: при $x = -3$ подлогарифмические выражения отрицательны. Корней нет. Ответ: нет корней",
+            "attempt": 2,
+            "gaveUp": false,
+            "date": "2026-09-23T15:04:32Z",
+            "history": [
+              {
+                "attempt": 2,
+                "gaveUp": false,
+                "date": "2026-09-23T15:04:32Z"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": 4,
+    "name": "Лилиана",
+    "grade": 8,
+    "desc": "Без описания",
+    "notes": "",
+    "disabledTopics": [],
+    "metrics": {
+      "alg-07-mult-formulas": {
+        "score": 3.8,
+        "total": 5,
+        "tasks": [
+          {
+            "taskId": "lil-1",
+            "text": "Раскройте скобки по формуле квадрата разности: $(5a - 3b)^2$.",
+            "solution": "$(5a)^2 - 2\\cdot 5a\\cdot 3b + (3b)^2 = 25a^2 - 30ab + 9b^2$. Ответ: $25a^2 - 30ab + 9b^2$",
+            "attempt": 3,
+            "gaveUp": false,
+            "date": "2026-09-24T15:07:30Z",
+            "history": [
+              {
+                "attempt": 3,
+                "gaveUp": false,
+                "date": "2026-09-24T15:07:30Z"
+              }
+            ]
+          },
+          {
+            "taskId": "lil-2",
+            "text": "Вычислите рациональным способом: $84^2 - 16^2$.",
+            "solution": "$(84 - 16)(84 + 16) = 68 \\cdot 100 = 6800$. Ответ: $6800$",
+            "attempt": 3,
+            "gaveUp": false,
+            "date": "2026-09-24T15:07:30Z",
+            "history": [
+              {
+                "attempt": 3,
+                "gaveUp": false,
+                "date": "2026-09-24T15:07:30Z"
+              }
+            ]
+          },
+          {
+            "taskId": "lil-3",
+            "text": "Упростите выражение: $(x - 7)(x + 7) - (x - 3)^2$.",
+            "solution": "$(x^2 - 49) - (x^2 - 6x + 9) = 6x - 58$. Ответ: $6x - 58$",
+            "attempt": 3,
+            "gaveUp": false,
+            "date": "2026-09-24T15:07:30Z",
+            "history": [
+              {
+                "attempt": 3,
+                "gaveUp": false,
+                "date": "2026-09-24T15:07:30Z"
+              }
+            ]
+          },
+          {
+            "taskId": "lil-4",
+            "text": "Раскройте скобки: $(2m - 9n)^2$.",
+            "solution": "$4m^2 - 36mn + 81n^2$. Ответ: $4m^2 - 36mn + 81n^2$",
+            "attempt": 1,
+            "gaveUp": false,
+            "date": "2026-09-24T15:07:30Z",
+            "history": [
+              {
+                "attempt": 1,
+                "gaveUp": false,
+                "date": "2026-09-24T15:07:30Z"
+              }
+            ]
+          },
+          {
+            "taskId": "lil-5",
+            "text": "Вычислите рациональным способом: $61^2 - 39^2$.",
+            "solution": "$(61 - 39)(61 + 39) = 22 \\cdot 100 = 2200$. Ответ: $2200$",
+            "attempt": 1,
+            "gaveUp": false,
+            "date": "2026-09-24T15:07:30Z",
+            "history": [
+              {
+                "attempt": 1,
+                "gaveUp": false,
+                "date": "2026-09-24T15:07:30Z"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

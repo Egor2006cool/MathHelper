@@ -1,0 +1,889 @@
+﻿[
+  {
+    "id": "math-05-nat-ops",
+    "grade": 5,
+    "subject": "math",
+    "name": "Натуральные числа: действия и порядок вычислений",
+    "synonyms": [ "натуральные числа", "сложение", "вычитание", "умножение", "деление", "числовые выражения" ],
+    "prerequisites": []
+  },
+  {
+    "id": "math-05-rounding",
+    "grade": 5,
+    "subject": "math",
+    "name": "Округление натуральных чисел и оценка",
+    "synonyms": [ "округление чисел", "приближенные значения" ],
+    "prerequisites": []
+  },
+  {
+    "id": "math-05-div-remainder",
+    "grade": 5,
+    "subject": "math",
+    "name": "Деление с остатком",
+    "synonyms": [ "деление с остатком", "неполное частное", "остаток" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-powers",
+    "grade": 5,
+    "subject": "math",
+    "name": "Степень числа с натуральным показателем: квадрат и куб",
+    "synonyms": [ "степень числа", "квадрат числа", "куб числа" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-divisibility",
+    "grade": 5,
+    "subject": "math",
+    "name": "Признаки делимости (на 2, 3, 4, 5, 9, 10)",
+    "synonyms": [ "признаки делимости", "делимость чисел" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-primes-gcd-lcm",
+    "grade": 5,
+    "subject": "math",
+    "name": "Простые и составные числа, НОД и НОК",
+    "synonyms": [ "простые числа", "составные числа", "нод", "нок", "разложение на простые множители" ],
+    "prerequisites": [ "math-05-divisibility" ]
+  },
+  {
+    "id": "math-05-equations",
+    "grade": 5,
+    "subject": "math",
+    "name": "Уравнения и выражения с переменными",
+    "synonyms": [ "уравнения 5 класс", "выражения с переменными", "корень уравнения" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-word-sum-diff-parts",
+    "grade": 5,
+    "subject": "math",
+    "name": "Текстовые задачи: на части, на сумму и разность",
+    "synonyms": [ "задачи на части", "задачи на сумму и разность", "текстовые задачи 5 класс" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-motion-formulas",
+    "grade": 5,
+    "subject": "math",
+    "name": "Формулы движения (встречное, вдогонку, по реке)",
+    "synonyms": [ "задачи на движение", "движение по реке", "скорость сближения" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-05-geometry-basic",
+    "grade": 5,
+    "subject": "math",
+    "name": "Наглядная геометрия: отрезки, лучи, координатный луч, периметр и площадь прямоугольника",
+    "synonyms": [ "отрезок", "координатный луч", "периметр прямоугольника", "площадь квадрата" ],
+    "prerequisites": []
+  },
+  {
+    "id": "math-05-fractions-basic",
+    "grade": 5,
+    "subject": "math",
+    "name": "Обыкновенные дроби: правильные, неправильные, сложение и вычитание",
+    "synonyms": [ "обыкновенные дроби", "правильные дроби", "неправильные дроби" ],
+    "prerequisites": [ "math-05-primes-gcd-lcm" ]
+  },
+
+  {
+    "id": "math-06-dec-ops",
+    "grade": 6,
+    "subject": "math",
+    "name": "Десятичные дроби: сравнение, округление, сложение и вычитание",
+    "synonyms": [ "десятичные дроби", "сравнение десятичных", "округление десятичных" ],
+    "prerequisites": [ "math-05-fractions-basic" ]
+  },
+  {
+    "id": "math-06-dec-mult-div",
+    "grade": 6,
+    "subject": "math",
+    "name": "Умножение и деление десятичных дробей",
+    "synonyms": [ "умножение десятичных", "деление десятичных", "умножение на разрядную единицу" ],
+    "prerequisites": [ "math-06-dec-ops" ]
+  },
+  {
+    "id": "math-06-fract-mixed-ops",
+    "grade": 6,
+    "subject": "math",
+    "name": "Совместные действия с обыкновенными и десятичными дробями",
+    "synonyms": [ "конечные и бесконечные дроби", "периодические дроби", "действия с дробями" ],
+    "prerequisites": [ "math-05-fractions-basic", "math-06-dec-mult-div" ]
+  },
+  {
+    "id": "math-06-percents-basic",
+    "grade": 6,
+    "subject": "math",
+    "name": "Проценты: базовые понятия и вычисления",
+    "synonyms": [ "проценты", "перевод в проценты", "нахождение процента" ],
+    "prerequisites": [ "math-06-dec-ops" ]
+  },
+  {
+    "id": "math-06-percents-tasks",
+    "grade": 6,
+    "subject": "math",
+    "name": "Основные задачи на проценты (3 ключевых типа)",
+    "synonyms": [ "задачи на проценты", "процент от числа", "число по проценту", "процентное отношение" ],
+    "prerequisites": [ "math-06-percents-basic" ]
+  },
+  {
+    "id": "math-06-proportions",
+    "grade": 6,
+    "subject": "math",
+    "name": "Пропорции и их основное свойство",
+    "synonyms": [ "пропорция", "основное свойство пропорции", "решение пропорций" ],
+    "prerequisites": [ "math-05-fractions-basic" ]
+  },
+  {
+    "id": "math-06-prop-dependence",
+    "grade": 6,
+    "subject": "math",
+    "name": "Прямая и обратная пропорциональные зависимости",
+    "synonyms": [ "прямая пропорциональность", "прямая и обратная пропорциональность", "задачи на пропорции" ],
+    "prerequisites": [ "math-06-proportions" ]
+  },
+  {
+    "id": "math-06-prop-division",
+    "grade": 6,
+    "subject": "math",
+    "name": "Задачи на пропорциональное деление (деление на части)",
+    "synonyms": [ "пропорциональное деление", "деление в отношении", "деление числа на части" ],
+    "prerequisites": [ "math-06-proportions" ]
+  },
+  {
+    "id": "math-06-circle-geometry",
+    "grade": 6,
+    "subject": "math",
+    "name": "Окружность и круг: длина окружности, площадь круга, круговые диаграммы",
+    "synonyms": [ "длина окружности", "площадь круга", "круговая диаграмма", "число пи" ],
+    "prerequisites": [ "math-05-geometry-basic", "math-06-dec-mult-div" ]
+  },
+  {
+    "id": "math-06-rational-ops",
+    "grade": 6,
+    "subject": "math",
+    "name": "Рациональные числа: модуль, сравнение и 4 действия",
+    "synonyms": [ "отрицательные числа", "модуль числа", "сложение отрицательных", "умножение рациональных" ],
+    "prerequisites": [ "math-05-nat-ops" ]
+  },
+  {
+    "id": "math-06-equations-brackets",
+    "grade": 6,
+    "subject": "math",
+    "name": "Уравнения с рациональными числами: раскрытие скобок и перенос слагаемых",
+    "synonyms": [ "уравнения 6 класс", "раскрытие скобок", "приведение подобных слагаемых" ],
+    "prerequisites": [ "math-05-equations", "math-06-rational-ops" ]
+  },
+  {
+    "id": "math-06-coord-plane",
+    "grade": 6,
+    "subject": "math",
+    "name": "Координатная плоскость и графики зависимостей",
+    "synonyms": [ "координатная плоскость", "координаты точки", "прямоугольная система координат" ],
+    "prerequisites": [ "math-06-rational-ops" ]
+  },
+
+  {
+    "id": "alg-07-powers",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Степень с натуральным показателем",
+    "synonyms": [ "степени", "свойства степеней", "степень с натуральным показателем" ],
+    "prerequisites": [ "math-05-powers", "math-06-rational-ops" ]
+  },
+  {
+    "id": "alg-07-monomials-poly",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Одночлены и многочлены",
+    "synonyms": [ "одночлены", "многочлены", "стандартный вид многочлена" ],
+    "prerequisites": [ "alg-07-powers" ]
+  },
+  {
+    "id": "alg-07-mult-formulas",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Формулы сокращенного умножения",
+    "synonyms": [ "формулы сокращенного умножения", "фсу", "разность квадратов", "квадрат суммы", "квадрат разности" ],
+    "prerequisites": [ "alg-07-monomials-poly" ]
+  },
+  {
+    "id": "alg-07-factoring",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Разложение многочленов на множители",
+    "synonyms": [ "разложение на множители", "вынесение общего множителя", "метод группировки" ],
+    "prerequisites": [ "alg-07-mult-formulas" ]
+  },
+  {
+    "id": "alg-07-linear-eq",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Линейные уравнения с одной переменной",
+    "synonyms": [ "линейные уравнения", "линейное уравнение", "уравнение с одной переменной" ],
+    "prerequisites": [ "math-06-equations-brackets" ]
+  },
+  {
+    "id": "alg-07-linear-func",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Линейная функция y = kx + b",
+    "synonyms": [ "линейная функция", "график прямой", "угловой коэффициент" ],
+    "prerequisites": [ "math-06-coord-plane", "alg-07-linear-eq" ]
+  },
+  {
+    "id": "alg-07-linear-systems",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Системы двух линейных уравнений",
+    "synonyms": [ "системы линейных уравнений", "метод подстановки", "метод сложения" ],
+    "prerequisites": [ "alg-07-linear-eq" ]
+  },
+  {
+    "id": "alg-07-word-problems",
+    "grade": 7,
+    "subject": "algebra",
+    "name": "Текстовые задачи на линейные уравнения и системы",
+    "synonyms": [ "задачи на движение 7 класс", "задачи на стоимость" ],
+    "prerequisites": [ "alg-07-linear-eq", "alg-07-linear-systems" ]
+  },
+
+  {
+    "id": "geom-07-basic-measure",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Базовые геометрические объекты и измерение отрезков и углов",
+    "synonyms": [ "измерение углов", "градусная мера", "длина отрезка" ],
+    "prerequisites": [ "math-05-geometry-basic" ]
+  },
+  {
+    "id": "geom-07-adjacent-vertical",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Смежные и вертикальные углы, перпендикулярные прямые",
+    "synonyms": [ "смежные углы", "вертикальные углы", "перпендикулярность" ],
+    "prerequisites": [ "geom-07-basic-measure" ]
+  },
+  {
+    "id": "geom-07-parallel-secant",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Параллельные прямые и секущая",
+    "synonyms": [ "параллельные прямые", "накрест лежащие углы", "односторонние углы" ],
+    "prerequisites": [ "geom-07-adjacent-vertical" ]
+  },
+  {
+    "id": "geom-07-triangles-elements",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Треугольник: сумма углов, внешний угол, неравенство треугольника",
+    "synonyms": [ "сумма углов треугольника", "внешний угол", "неравенство треугольника" ],
+    "prerequisites": [ "geom-07-basic-measure", "geom-07-parallel-secant" ]
+  },
+  {
+    "id": "geom-07-triangle-congruence",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Признаки равенства треугольников и равнобедренный треугольник",
+    "synonyms": [ "признаки равенства треугольников", "равнобедренный треугольник", "высота медиана биссектриса" ],
+    "prerequisites": [ "geom-07-triangles-elements" ]
+  },
+  {
+    "id": "geom-07-right-triangle-30",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Прямоугольный треугольник и угол 30°",
+    "synonyms": [ "прямоугольный треугольник", "угол 30 градусов", "гипотенуза и катет" ],
+    "prerequisites": [ "geom-07-triangle-congruence" ]
+  },
+  {
+    "id": "geom-07-circle-tangent",
+    "grade": 7,
+    "subject": "geometry",
+    "name": "Окружность и касательная",
+    "synonyms": [ "касательная к окружности", "хорда", "радиус в точку касания" ],
+    "prerequisites": [ "geom-07-triangles-elements" ]
+  },
+
+  {
+    "id": "alg-08-rational-fractions",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Рациональные дроби и тождественные преобразования",
+    "synonyms": [ "рациональные дроби", "сокращение дробей", "алгебраические дроби" ],
+    "prerequisites": [ "alg-07-factoring", "alg-07-mult-formulas" ]
+  },
+  {
+    "id": "alg-08-inverse-prop",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Функция обратной пропорциональности y = k/x",
+    "synonyms": [ "обратная пропорциональность", "гипербола", "график k/x" ],
+    "prerequisites": [ "alg-07-linear-func", "alg-08-rational-fractions" ]
+  },
+  {
+    "id": "alg-08-square-roots",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Арифметический квадратный корень и функция y = sqrt(x)",
+    "synonyms": [ "квадратный корень", "корень из числа", "иррациональные выражения" ],
+    "prerequisites": [ "alg-07-powers" ]
+  },
+  {
+    "id": "alg-08-intervals",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Действительные числа и числовые промежутки",
+    "synonyms": [ "числовые промежутки", "пересечение промежутков", "объединение интервалов" ],
+    "prerequisites": [ "math-06-coord-plane" ]
+  },
+  {
+    "id": "alg-08-quad-eq",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Квадратные уравнения и теорема Виета",
+    "synonyms": [ "квадратные уравнения", "дискриминант", "теорема виета", "неполные квадратные" ],
+    "prerequisites": [ "alg-07-powers", "alg-07-mult-formulas", "alg-08-square-roots" ]
+  },
+  {
+    "id": "alg-08-fractional-eq",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Дробно-рациональные и биквадратные уравнения",
+    "synonyms": [ "дробно-рациональные уравнения", "биквадратные уравнения", "замена переменной" ],
+    "prerequisites": [ "alg-07-linear-eq", "alg-08-rational-fractions", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-08-biquad-eq",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Биквадратные уравнения",
+    "synonyms": [ "биквадратные уравнения", "уравнения вида x^4 + bx^2 + c = 0", "замена t = x^2" ],
+    "prerequisites": [ "alg-08-quad-eq", "alg-08-square-roots" ]
+  },
+  {
+    "id": "alg-08-inequalities",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Числовые неравенства и системы неравенств",
+    "synonyms": [ "линейные неравенства", "системы неравенств" ],
+    "prerequisites": [ "alg-07-linear-eq", "alg-08-intervals" ]
+  },
+  {
+    "id": "alg-08-integer-powers",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Степень с целым показателем и стандартный вид числа",
+    "synonyms": [ "степень с отрицательным показателем", "стандартный вид числа" ],
+    "prerequisites": [ "alg-07-powers" ]
+  },
+  {
+    "id": "alg-08-word-problems",
+    "grade": 8,
+    "subject": "algebra",
+    "name": "Текстовые задачи на составление дробно-рациональных уравнений",
+    "synonyms": [ "задачи на совместную работу", "задачи на движение по реке 8 класс" ],
+    "prerequisites": [ "alg-08-fractional-eq" ]
+  },
+
+  {
+    "id": "geom-08-quadrilaterals",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Четырехугольники: параллелограмм, ромб, прямоугольник, трапеция",
+    "synonyms": [ "параллелограмм", "ромб", "трапеция", "прямоугольник" ],
+    "prerequisites": [ "geom-07-triangle-congruence", "geom-07-parallel-secant" ]
+  },
+  {
+    "id": "geom-08-thales-midline",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Теорема Фалеса и средняя линия (треугольника и трапеции)",
+    "synonyms": [ "теорема фалеса", "средняя линия треугольника", "средняя линия трапеции" ],
+    "prerequisites": [ "geom-08-quadrilaterals" ]
+  },
+  {
+    "id": "geom-08-areas",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Площади многоугольников",
+    "synonyms": [ "площадь треугольника", "площадь параллелограмма", "площадь трапеции", "площадь ромба" ],
+    "prerequisites": [ "geom-08-quadrilaterals", "geom-07-triangles-elements" ]
+  },
+  {
+    "id": "geom-08-pythagoras",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Теорема Пифагора и метрические соотношения в прямоугольном треугольнике",
+    "synonyms": [ "теорема пифагора", "метрические соотношения", "высота к гипотенузе" ],
+    "prerequisites": [ "geom-07-right-triangle-30", "geom-08-areas" ]
+  },
+  {
+    "id": "geom-08-similar-triangles",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Подобные треугольники и свойство биссектрисы угла",
+    "synonyms": [ "подобие треугольников", "признаки подобия", "свойство биссектрисы" ],
+    "prerequisites": [ "geom-07-triangle-congruence", "math-06-proportions" ]
+  },
+  {
+    "id": "geom-08-circle-angles-chords",
+    "grade": 8,
+    "subject": "geometry",
+    "name": "Окружность: вписанные углы, хорды, касательные, вписанные и описанные четырехугольники",
+    "synonyms": [ "вписанный угол", "центральный угол", "теорема о пересекающихся хордах" ],
+    "prerequisites": [ "geom-07-circle-tangent", "geom-08-similar-triangles" ]
+  },
+
+  {
+    "id": "alg-09-function-properties",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Общие свойства функций",
+    "synonyms": [ "область определения", "нули функции", "промежутки знакопостоянства" ],
+    "prerequisites": [ "alg-07-linear-func", "alg-08-inverse-prop" ]
+  },
+  {
+    "id": "alg-09-quadratic-func",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Квадратичная функция y = ax^2 + bx + c",
+    "synonyms": [ "квадратичная функция", "парабола", "вершина параболы" ],
+    "prerequisites": [ "alg-07-linear-func", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-09-quadratic-ineq",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Квадратные неравенства",
+    "synonyms": [ "квадратные неравенства", "решение параболой" ],
+    "prerequisites": [ "alg-08-quad-eq", "alg-08-intervals", "alg-09-quadratic-func" ]
+  },
+  {
+    "id": "alg-09-interval-method",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Метод интервалов для рациональных неравенств",
+    "synonyms": [ "метод интервалов", "дробные неравенства" ],
+    "prerequisites": [ "alg-08-fractional-eq", "alg-09-quadratic-ineq" ]
+  },
+  {
+    "id": "alg-09-nonlinear-systems",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Системы нелинейных уравнений",
+    "synonyms": [ "нелинейные системы", "система с окружностью" ],
+    "prerequisites": [ "alg-07-linear-systems", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-09-progressions",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Числовые последовательности и прогрессии",
+    "synonyms": [ "арифметическая прогрессия", "геометрическая прогрессия", "сумма прогрессии" ],
+    "prerequisites": [ "alg-07-linear-func", "alg-07-powers" ]
+  },
+  {
+    "id": "alg-09-complex-word-problems",
+    "grade": 9,
+    "subject": "algebra",
+    "name": "Текстовые задачи повышенной сложности (смеси, сплавы, проценты)",
+    "synonyms": [ "задачи на смеси и сплавы", "сложные проценты" ],
+    "prerequisites": [ "alg-08-word-problems", "math-06-percents-tasks" ]
+  },
+
+  {
+    "id": "geom-09-trig-basic",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Тригонометрические функции углов от 0° до 180°",
+    "synonyms": [ "синус тупого угла", "косинус 120", "основное тригонометрическое тождество" ],
+    "prerequisites": [ "geom-08-pythagoras" ]
+  },
+  {
+    "id": "geom-09-sine-cosine-laws",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Теоремы синусов и косинусов, решение треугольников",
+    "synonyms": [ "теорема синусов", "теорема косинусов", "радиус описанной окружности" ],
+    "prerequisites": [ "geom-08-pythagoras", "geom-09-trig-basic" ]
+  },
+  {
+    "id": "geom-09-triangle-area-formulas",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Формулы площади треугольника",
+    "synonyms": [ "формула герона", "площадь через синус", "радиус вписанной окружности" ],
+    "prerequisites": [ "geom-08-areas", "geom-09-trig-basic" ]
+  },
+  {
+    "id": "geom-09-regular-polygons",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Правильные многоугольники",
+    "synonyms": [ "правильный шестиугольник", "правильный многоугольник" ],
+    "prerequisites": [ "geom-08-similar-triangles", "geom-07-circle-tangent" ]
+  },
+  {
+    "id": "geom-09-circle-length-area",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Длина окружности, дуги; площадь круга, кругового сектора",
+    "synonyms": [ "длина дуги", "площадь сектора", "длина окружности 9 класс" ],
+    "prerequisites": [ "math-06-circle-geometry", "geom-09-regular-polygons" ]
+  },
+  {
+    "id": "geom-09-vectors-plane",
+    "grade": 9,
+    "subject": "geometry",
+    "name": "Векторы на плоскости",
+    "synonyms": [ "векторы", "скалярное произведение", "длина вектора", "координаты вектора" ],
+    "prerequisites": [ "math-06-coord-plane", "geom-08-pythagoras" ]
+  },
+
+  {
+    "id": "alg-10-radicals-n",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Корень n-й степени и преобразование радикалов",
+    "synonyms": [ "корень n-й степени", "радикалы", "корень третьей степени" ],
+    "prerequisites": [ "alg-08-square-roots" ]
+  },
+  {
+    "id": "alg-10-rational-powers",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Степень с рациональным и действительным показателями, степенная функция",
+    "synonyms": [ "степень с дробным показателем", "степенная функция" ],
+    "prerequisites": [ "alg-10-radicals-n", "alg-08-integer-powers" ]
+  },
+  {
+    "id": "alg-10-trig-functions",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Тригонометрические функции числового аргумента, их свойства и графики",
+    "synonyms": [ "период тригонометрических", "четность тригонометрических", "синусоида" ],
+    "prerequisites": [ "geom-09-trig-basic", "alg-09-function-properties" ]
+  },
+  {
+    "id": "alg-10-trig-formulas",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Тригонометрические формулы",
+    "synonyms": [ "двойной угол", "формулы приведения", "сумма синусов" ],
+    "prerequisites": [ "alg-10-trig-functions" ]
+  },
+  {
+    "id": "alg-10-inverse-trig",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Обратные тригонометрические функции",
+    "synonyms": [ "арксинус", "арккосинус", "арктангенс", "вычисление аркфункций" ],
+    "prerequisites": [ "alg-10-trig-functions" ]
+  },
+  {
+    "id": "alg-10-trig-eq",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Тригонометрические уравнения",
+    "synonyms": [ "тригонометрические уравнения", "простейшие тригонометрические", "однородные уравнения" ],
+    "prerequisites": [ "alg-10-trig-formulas", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-10-derivative-meaning",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Производная: физический и геометрический смысл",
+    "synonyms": [ "геометрический смысл производной", "касательная к графику", "физический смысл производной" ],
+    "prerequisites": [ "alg-07-linear-func", "alg-09-function-properties" ]
+  },
+  {
+    "id": "alg-10-diff-rules",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Правила дифференцирования и таблица производных",
+    "synonyms": [ "производная произведения", "производная дроби", "таблица производных" ],
+    "prerequisites": [ "alg-10-derivative-meaning" ]
+  },
+  {
+    "id": "alg-10-func-analysis-deriv",
+    "grade": 10,
+    "subject": "algebra",
+    "name": "Применение производной к исследованию функций",
+    "synonyms": [ "промежутки возрастания", "точки экстремума", "наибольшее и наименьшее значение функции" ],
+    "prerequisites": [ "alg-10-derivative-meaning", "alg-10-diff-rules", "alg-09-interval-method" ]
+  },
+
+  {
+    "id": "geom-10-stereometry-axioms",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Аксиомы стереометрии и следствия из них",
+    "synonyms": [ "аксиомы стереометрии", "взаимное расположение прямых и плоскостей" ],
+    "prerequisites": [ "geom-07-basic-measure" ]
+  },
+  {
+    "id": "geom-10-skew-lines",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Взаимное расположение прямых в пространстве",
+    "synonyms": [ "скрещивающиеся прямые", "угол между скрещивающимися прямыми" ],
+    "prerequisites": [ "geom-10-stereometry-axioms" ]
+  },
+  {
+    "id": "geom-10-parallel-line-plane",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Параллельность прямой и плоскости",
+    "synonyms": [ "параллельность прямой и плоскости" ],
+    "prerequisites": [ "geom-10-stereometry-axioms", "geom-07-parallel-secant" ]
+  },
+  {
+    "id": "geom-10-parallel-planes",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Параллельность плоскостей",
+    "synonyms": [ "параллельные плоскости" ],
+    "prerequisites": [ "geom-10-parallel-line-plane" ]
+  },
+  {
+    "id": "geom-10-perp-line-plane",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Перпендикулярность прямой и плоскости",
+    "synonyms": [ "перпендикулярность прямой и плоскости" ],
+    "prerequisites": [ "geom-10-stereometry-axioms", "geom-07-adjacent-vertical" ]
+  },
+  {
+    "id": "geom-10-perp-theorem-3",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Перпендикуляр, наклонная и теорема о трех перпендикулярах (ТТП)",
+    "synonyms": [ "ттп", "теорема о трех перпендикулярах", "наклонная и проекция" ],
+    "prerequisites": [ "geom-10-perp-line-plane", "geom-08-pythagoras" ]
+  },
+  {
+    "id": "geom-10-space-angles",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Углы в пространстве (между прямой и плоскостью, двугранный угол)",
+    "synonyms": [ "угол между прямой и плоскостью", "двугранный угол" ],
+    "prerequisites": [ "geom-10-perp-line-plane", "geom-07-adjacent-vertical" ]
+  },
+  {
+    "id": "geom-10-space-distances",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Расстояния в пространстве",
+    "synonyms": [ "расстояние между скрещивающимися", "расстояние от точки до плоскости" ],
+    "prerequisites": [ "geom-10-perp-theorem-3" ]
+  },
+  {
+    "id": "geom-10-cross-sections",
+    "grade": 10,
+    "subject": "geometry",
+    "name": "Сечения многогранников",
+    "synonyms": [ "сечение куба", "сечение пирамиды", "построение сечений" ],
+    "prerequisites": [ "geom-10-parallel-planes", "geom-10-stereometry-axioms" ]
+  },
+
+  {
+    "id": "alg-11-exponential-func",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Показательная функция, ее свойства и график",
+    "synonyms": [ "показательная функция", "график показательной" ],
+    "prerequisites": [ "alg-10-rational-powers", "alg-09-function-properties" ]
+  },
+  {
+    "id": "alg-11-exponential-eq",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Показательные уравнения",
+    "synonyms": [ "показательные уравнения", "уравнения с показательной функцией" ],
+    "prerequisites": [ "alg-11-exponential-func", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-11-exponential-ineq",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Показательные неравенства",
+    "synonyms": [ "показательные неравенства" ],
+    "prerequisites": [ "alg-11-exponential-func", "alg-09-interval-method" ]
+  },
+  {
+    "id": "alg-11-log-calc",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Логарифмы: свойства и вычисления",
+    "synonyms": [ "логарифмы", "свойства логарифмов", "вычисление логарифма", "основное логарифмическое тождество" ],
+    "prerequisites": [ "alg-11-exponential-func" ]
+  },
+  {
+    "id": "alg-11-log-func",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Логарифмическая функция, ее свойства и график",
+    "synonyms": [ "логарифмическая функция", "область определения логарифма" ],
+    "prerequisites": [ "alg-11-log-calc", "alg-09-function-properties" ]
+  },
+  {
+    "id": "alg-11-log-eq",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Логарифмические уравнения",
+    "synonyms": [ "логарифмические уравнения", "решение логарифмических уравнений" ],
+    "prerequisites": [ "alg-11-log-func", "alg-08-quad-eq", "alg-08-fractional-eq" ]
+  },
+  {
+    "id": "alg-11-log-ineq",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Логарифмические неравенства",
+    "synonyms": [ "логарифмические неравенства", "смена знака логарифма" ],
+    "prerequisites": [ "alg-11-log-func", "alg-09-interval-method" ]
+  },
+  {
+    "id": "alg-11-irrational-eq",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Иррациональные уравнения",
+    "synonyms": [ "иррациональные уравнения", "уравнения с корнями" ],
+    "prerequisites": [ "alg-08-square-roots", "alg-08-quad-eq" ]
+  },
+  {
+    "id": "alg-11-parameters",
+    "grade": 11,
+    "subject": "algebra",
+    "name": "Уравнения и неравенства с параметрами",
+    "synonyms": [ "параметры", "задачи с параметром", "часть б параметры" ],
+    "prerequisites": [ "alg-08-quad-eq", "alg-09-quadratic-func", "alg-09-quadratic-ineq" ]
+  },
+
+  {
+    "id": "geom-11-polyhedra",
+    "grade": 11,
+    "subject": "geometry",
+    "name": "Многогранники (призма, пирамида, усеченная пирамида)",
+    "synonyms": [ "призма", "пирамида", "усеченная пирамида", "апофема" ],
+    "prerequisites": [ "geom-10-cross-sections", "geom-08-areas" ]
+  },
+  {
+    "id": "geom-11-revolution-bodies",
+    "grade": 11,
+    "subject": "geometry",
+    "name": "Тела вращения (цилиндр, конус, шар и сфера)",
+    "synonyms": [ "цилиндр", "конус", "шар", "сфера", "осевое сечение" ],
+    "prerequisites": [ "geom-08-circle-angles-chords", "geom-10-space-angles" ]
+  },
+  {
+    "id": "geom-11-volumes-surfaces",
+    "grade": 11,
+    "subject": "geometry",
+    "name": "Площади поверхностей и объемы геометрических тел",
+    "synonyms": [ "объем пирамиды", "объем цилиндра", "объем шара", "площадь поверхности" ],
+    "prerequisites": [ "geom-11-polyhedra", "geom-11-revolution-bodies" ]
+  },
+  {
+    "id": "geom-11-body-combinations",
+    "grade": 11,
+    "subject": "geometry",
+    "name": "Комбинации геометрических тел",
+    "synonyms": [ "шар вписан в конус", "сфера описана около призмы" ],
+    "prerequisites": [ "geom-11-volumes-surfaces" ]
+  },
+  {
+    "id": "geom-11-vectors-space",
+    "grade": 11,
+    "subject": "geometry",
+    "name": "Координаты и векторы в пространстве",
+    "synonyms": [ "координаты в пространстве", "векторы в пространстве", "угол между векторами" ],
+    "prerequisites": [ "geom-09-vectors-plane", "geom-10-space-distances" ]
+  },
+  {
+    "id": "alg-11-power-function",
+    "grade": 11,
+    "subject": "Математика",
+    "name": "Степенная функция и её свойства",
+    "synonyms": [ "степенная функция" ]
+  },
+  {
+    "id": "geom-11-pyramid",
+    "grade": 11,
+    "subject": "Математика",
+    "name": "Пирамида и усечённая пирамида",
+    "synonyms": [ "пирамида", "усечённая пирамида" ]
+  },
+  {
+    "id": "geom-11-cone",
+    "grade": 11,
+    "subject": "Математика",
+    "name": "Конус и усечённый конус",
+    "synonyms": [ "конус", "усечённый конус" ]
+  },
+  {
+    "id": "geom-11-sphere-ball",
+    "grade": 11,
+    "subject": "Математика",
+    "name": "Сфера и шар",
+    "synonyms": [ "сфера", "шар" ]
+  },
+  {
+    "id": "geom-11-regular-polyhedra",
+    "grade": 11,
+    "subject": "Математика",
+    "name": "Правильные многогранники",
+    "synonyms": [ "правильный многогранник", "правильные многогранники" ]
+  },
+  {
+    "id": "alg-09-rational-expressions",
+    "grade": 9,
+    "subject": "Математика",
+    "name": "Рациональные дроби и преобразования рациональных выражений",
+    "synonyms": [ "рациональные выражения", "рациональные дроби" ]
+  },
+  {
+    "id": "alg-09-rational-equations",
+    "grade": 9,
+    "subject": "Математика",
+    "name": "Дробно-рациональные уравнения",
+    "synonyms": [ "рациональные уравнения", "дробные уравнения" ]
+  },
+  {
+    "id": "geom-07-circle",
+    "grade": 7,
+    "subject": "Математика",
+    "name": "Окружность и круг",
+    "synonyms": [ "радиус окружности", "диаметр окружности", "хорда" ]
+  },
+  {
+    "id": "geom-08-circle-tangent",
+    "grade": 8,
+    "subject": "Математика",
+    "name": "Касательная к окружности",
+    "synonyms": [ "касательная", "радиус в точке касания" ]
+  },
+  {
+    "id": "geom-09-inscribed-circumscribed-circles",
+    "grade": 9,
+    "subject": "Математика",
+    "name": "Вписанная и описанная окружности треугольника",
+    "synonyms": [ "радиус вписанной окружности", "радиус описанной окружности" ]
+  },
+  {
+    "id": "geom-09-circles-quadrilaterals",
+    "grade": 9,
+    "subject": "Математика",
+    "name": "Окружности и четырёхугольники",
+    "synonyms": [ "вписанный четырёхугольник", "описанная трапеция" ]
+  },
+  {
+    "id": "alg-10-irrational-equations",
+    "grade": 10,
+    "subject": "Математика",
+    "name": "Иррациональные уравнения",
+    "synonyms": [ "уравнения с корнями" ]
+  }
+]

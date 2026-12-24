@@ -1,0 +1,23 @@
+﻿=== MATH TEMPLATE ENGINE MASS TEST ===
+Дата: 2026-10-05 19:58:16
+
+Найдено канонических TopicId: 98
+
+=== SUMMARY ===
+Всего тестов: 294
+PASS: 294
+FAIL: 0
+
+RESULT: PASS
+Все 98 тем успешно сгенерировали задачу на всех 3 уровнях сложности.
+
+=== FAILURES (0) ===
+Нет.
+
+=== DUPLICATE TEMPLATE IDS ===
+Нет дубликатов.
+
+=== RESULTS BY DIFFICULTY ===
+Базовый: 98/98 PASS
+Средний: 98/98 PASS
+Сложный: 98/98 PASS

@@ -1,0 +1,740 @@
+﻿=== MATH TEMPLATE ENGINE STRESS TEST ===
+Дата: 2026-12-24 16:58:46
+
+Найдено канонических TopicId: 111
+WARNING: ожидалось 98 тем, найдено 111.
+
+=== SUMMARY ===
+Тем проверено: 111
+Повторений на комбинацию: 20
+Ожидаемое количество генераций: 6660
+Всего выполнено: 6660
+PASS: 6660
+FAIL: 0
+EXCEPTION: 0
+
+RESULT: FAIL
+
+=== FAILURES (0) ===
+Нет.
+
+=== TEMPLATE ID USAGE ===
+Уникальных TemplateId: 337
+
+adjacent-angles-direct-sub: 1 комбинаций
+adjacent-angles-ratio: 1 комбинаций
+area-heron-formula: 1 комбинаций
+area-parallelogram-second-altitude: 1 комбинаций
+area-parallelogram-via-sine: 1 комбинаций
+area-rhombus-diagonals: 1 комбинаций
+area-trapezoid: 1 комбинаций
+biquadratic-basic: 1 комбинаций
+biquadratic-hard-vieta: 1 комбинаций
+biquadratic-standard: 1 комбинаций
+body-combinations-ball-cube: 1 комбинаций
+body-combinations-prism-in-cylinder: 1 комбинаций
+body-combinations-sphere-cuboid: 1 комбинаций
+chords-angle-arcs-semisum: 1 комбинаций
+chords-intersection-theorem: 1 комбинаций
+circle-arc-length: 1 комбинаций
+circle-area-direct: 1 комбинаций
+circle-chord-triangle-perimeter: 1 комбинаций
+circle-diameter-radius: 1 комбинаций
+circle-direct-area: 1 комбинаций
+circle-inscribed-rectangle-area: 1 комбинаций
+circle-ring-area: 1 комбинаций
+circle-sector-area: 1 комбинаций
+circles-quad-isosceles-trapezoid: 1 комбинаций
+circles-quad-opposite-angle: 1 комбинаций
+circles-quad-right-trapezoid: 1 комбинаций
+circle-tangent-external-common-tangent: 1 комбинаций
+circle-tangent-radius-perpendicular: 1 комбинаций
+circle-wheel-revolutions: 1 комбинаций
+cone-direct-volume: 1 комбинаций
+cone-lateral-surface-pyth: 1 комбинаций
+cone-total-surface: 1 комбинаций
+coord-plane-midpoint: 1 комбинаций
+coord-plane-quadrant-lookup: 1 комбинаций
+coord-plane-rect-area: 1 комбинаций
+cosine-law-120-degrees: 1 комбинаций
+cosine-law-60-degrees: 1 комбинаций
+cross-sections-cube-diagonal: 1 комбинаций
+cross-sections-cube-diagonal-medium: 1 комбинаций
+cross-sections-pyramid-half: 1 комбинаций
+dec-div-by-decimal-shift: 1 комбинаций
+dec-mult-power-ten: 1 комбинаций
+dec-mult-two-decimals: 1 комбинаций
+dec-ops-add-simple: 1 комбинаций
+dec-ops-brackets-two-step: 1 комбинаций
+dec-ops-sub-from-integer: 1 комбинаций
+derivative-meaning-physics-velocity: 1 комбинаций
+derivative-meaning-slope: 1 комбинаций
+derivative-meaning-tangent-angle: 1 комбинаций
+derivative-power-rule: 1 комбинаций
+derivative-product-rule: 1 комбинаций
+derivative-value-at-point: 1 комбинаций
+divisibility-by-four: 1 комбинаций
+divisibility-by-nine: 1 комбинаций
+divisibility-combined-2-3-5: 1 комбинаций
+div-rem-ceil-transport: 1 комбинаций
+div-rem-find-dividend: 1 комбинаций
+div-rem-floor-lookup: 1 комбинаций
+eq-bracket-multiplier: 1 комбинаций
+eq-brackets-single-expand-transfer: 1 комбинаций
+eq-brackets-single-step-negative: 1 комбинаций
+eq-brackets-two-groups-minus: 1 комбинаций
+eq-nested-bracket-three-step: 1 комбинаций
+eq-single-step-addition: 1 комбинаций
+exp-eq-factor-out: 1 комбинаций
+exp-eq-quadratic-substitution: 1 комбинаций
+exp-eq-same-base: 1 комбинаций
+exp-func-max-value-quadratic: 1 комбинаций
+exp-func-min-value: 1 комбинаций
+exp-func-range-shift: 1 комбинаций
+exp-ineq-base-greater-than-one: 1 комбинаций
+exp-ineq-base-less-than-one: 1 комбинаций
+exp-ineq-quadratic-substitution: 1 комбинаций
+factoring-common-and-diff-squares: 1 комбинаций
+factoring-common-monomial-direct: 1 комбинаций
+factoring-grouping-four-terms: 1 комбинаций
+fractional-biquad-basic: 1 комбинаций
+fractional-biquad-medium: 1 комбинаций
+fract-mixed-bracket-convert: 1 комбинаций
+fract-mixed-multi-tier: 1 комбинаций
+fract-mixed-simple-add: 1 комбинаций
+fract-part-of-remainder-story: 1 комбинаций
+fract-same-denom-add: 1 комбинаций
+fract-sub-from-whole: 1 комбинаций
+func-analysis-critical-point: 1 комбинаций
+func-analysis-find-max: 1 комбинаций
+func-analysis-find-min: 1 комбинаций
+func-domain-simple-sqrt: 1 комбинаций
+func-domain-sqrt-and-fraction: 1 комбинаций
+func-domain-sqrt-denominator: 1 комбинаций
+gcd-two-numbers: 1 комбинаций
+geom07-circle-tangent-pythagoras: 1 комбинаций
+geom08-circle-tangent-external-point-pyth: 1 комбинаций
+geom-rect-area-direct: 1 комбинаций
+geom-rect-area-via-perimeter: 1 комбинаций
+geom-rect-square-equal-area: 1 комбинаций
+inscribed-central-angle-half: 1 комбинаций
+inscribed-circumscribed-euler: 1 комбинаций
+inscribed-circumscribed-isosceles: 1 комбинаций
+inscribed-circumscribed-right-triangle: 1 комбинаций
+integer-powers-fraction-negative: 1 комбинаций
+integer-powers-negative-product: 1 комбинаций
+integer-powers-standard-form: 1 комбинаций
+interval-method-even-power: 1 комбинаций
+interval-method-rational: 1 комбинаций
+interval-method-simple-product: 1 комбинаций
+intervals-count-integers: 1 комбинаций
+intervals-from-inequality: 1 комбинаций
+intervals-intersection: 1 комбинаций
+inverse-prop-calc-value: 1 комбинаций
+inverse-prop-find-k: 1 комбинаций
+inverse-prop-intersection-line: 1 комбинаций
+inverse-trig-composition-cos-arcsin: 1 комбинаций
+inverse-trig-negative-args: 1 комбинаций
+inverse-trig-tabular-sum: 1 комбинаций
+irrational-basic: 1 комбинаций
+irrational-eq-linear-inner: 1 комбинаций
+irrational-eq-root-equals-linear: 1 комбинаций
+irrational-eq-simple-square: 1 комбинаций
+irrational-square-check: 1 комбинаций
+irrational-two-squarings: 1 комбинаций
+lcm-periodic-schedule: 1 комбинаций
+lcm-two-composite-numbers: 1 комбинаций
+linear-eq-brackets-both-sides: 1 комбинаций
+linear-eq-fraction-clearing: 1 комбинаций
+linear-eq-single-step: 1 комбинаций
+linear-func-find-zero: 1 комбинаций
+linear-func-intersection-point: 1 комбинаций
+linear-func-y-intercept: 1 комбинаций
+linear-system-multiplied-addition: 1 комбинаций
+linear-system-simple-sum-diff: 1 комбинаций
+linear-system-substitution: 1 комбинаций
+lin-ineq-double: 1 комбинаций
+lin-ineq-sign-flip: 1 комбинаций
+lin-ineq-system: 1 комбинаций
+log-calc-difference-rule: 1 комбинаций
+log-calc-direct-definition: 1 комбинаций
+log-calc-main-identity: 1 комбинаций
+log-eq-definition: 1 комбинаций
+log-eq-quadratic-substitution: 1 комбинаций
+log-eq-sum-with-odz: 1 комбинаций
+log-func-domain-linear: 1 комбинаций
+log-func-domain-quadratic: 1 комбинаций
+log-func-domain-simple: 1 комбинаций
+log-ineq-base-greater-than-one: 1 комбинаций
+log-ineq-base-less-than-one: 1 комбинаций
+log-ineq-simple-strict: 1 комбинаций
+measure-distance-between-midpoints: 1 комбинаций
+measure-segment-direct-sum: 1 комбинаций
+measure-segment-ratio: 1 комбинаций
+midline-between-diagonals: 1 комбинаций
+midline-find-average: 1 комбинаций
+midline-find-larger-base: 1 комбинаций
+mix-alloy-concentration: 1 комбинаций
+mix-alloy-dilution-water: 1 комбинаций
+mix-alloy-ratio-parts: 1 комбинаций
+monom-cube-division: 1 комбинаций
+motion-river-upstream: 1 комбинаций
+motion-single-object-direct: 1 комбинаций
+motion-towards-each-other: 1 комбинаций
+mult-formula-diff-squares: 1 комбинаций
+mult-formula-simplify-mix: 1 комбинаций
+mult-formula-square-binomial: 1 комбинаций
+nat-ops-assoc-addition: 1 комбинаций
+nat-ops-assoc-multiplication: 1 комбинаций
+nat-ops-order-brackets: 1 комбинаций
+nat-ops-reverse-guess: 1 комбинаций
+nonlinear-system-circle-line: 1 комбинаций
+nonlinear-system-parabola-line: 1 комбинаций
+nonlinear-system-vieta: 1 комбинаций
+parallel-line-plane-equidistant-property: 1 комбинаций
+parallel-line-plane-parallelogram-edge: 1 комбинаций
+parallel-line-plane-similarity: 1 комбинаций
+parallelogram-angles-adjacent-sum: 1 комбинаций
+parallel-planes-equal-segments: 1 комбинаций
+parallel-planes-similarity-full-segments: 1 комбинаций
+parallel-planes-similarity-medium: 1 комбинаций
+parallel-secant-alternate-sum: 1 комбинаций
+parallel-secant-interior-angles: 1 комбинаций
+parallel-secant-interior-ratio: 1 комбинаций
+parameters-infinite-roots: 1 комбинаций
+parameters-linear-no-roots: 1 комбинаций
+parameters-quadratic-single-root: 1 комбинаций
+pct-find-from-percentage-of-number: 1 комбинаций
+pct-find-whole-by-part: 1 комбинаций
+pct-ratio-two-numbers: 1 комбинаций
+pct-task-direct-percentage-find: 1 комбинаций
+pct-task-find-total-by-story-part: 1 комбинаций
+pct-task-successive-price-change: 1 комбинаций
+perp-line-plane-definition: 1 комбинаций
+perp-line-plane-distance-medium: 1 комбинаций
+perp-line-plane-three-perpendiculars: 1 комбинаций
+perp-projectile-length-medium: 1 комбинаций
+perp-projection-definition: 1 комбинаций
+perp-ttp-square-distance: 1 комбинаций
+poly-combine-like-terms: 1 комбинаций
+polyhedra-parallelepiped-diagonal: 1 комбинаций
+polyhedra-prism-lateral-surface: 1 комбинаций
+polyhedra-prism-right-triangle-volume: 1 комбинаций
+poly-monom-times-binom: 1 комбинаций
+power-function-domain-combined: 1 комбинаций
+power-function-domain-medium: 1 комбинаций
+power-function-value-basic: 1 комбинаций
+powers-difference-cubes: 1 комбинаций
+powers-direct-subtraction: 1 комбинаций
+powers-mixed-base-reduction: 1 комбинаций
+powers-multistep: 1 комбинаций
+powers-same-base-division: 1 комбинаций
+powers-symbolic-simplify: 1 комбинаций
+prop-binomial-numerator: 1 комбинаций
+prop-decimal-terms: 1 комбинаций
+prop-dep-direct-recipe: 1 комбинаций
+prop-dep-inverse-speed-time: 1 комбинаций
+prop-dep-inverse-workers-add: 1 комбинаций
+prop-direct-integer: 1 комбинаций
+prop-div-difference-given: 1 комбинаций
+prop-div-three-parts: 1 комбинаций
+prop-div-two-parts-direct: 1 комбинаций
+pyramid-direct-volume: 1 комбинаций
+pyramid-lateral-surface-regular: 1 комбинаций
+pyramid-volume-via-apothem: 1 комбинаций
+pythagoras-altitude-to-hypotenuse: 1 комбинаций
+pythagoras-find-hypotenuse: 1 комбинаций
+pythagoras-find-leg: 1 комбинаций
+quad-func-extremum: 1 комбинаций
+quad-func-find-zeros: 1 комбинаций
+quad-func-vertex: 1 комбинаций
+quad-incomplete-b: 1 комбинаций
+quad-incomplete-c: 1 комбинаций
+quad-ineq-incomplete-strict: 1 комбинаций
+quad-ineq-interval: 1 комбинаций
+quad-ineq-negative-leading-coeff: 1 комбинаций
+quad-monic: 1 комбинаций
+quad-non-monic: 1 комбинаций
+quadrilateral-parallelogram-bisector-perimeter: 1 комбинаций
+radicals-n-direct-sum: 1 комбинаций
+radicals-n-extract-multiplier: 1 комбинаций
+radicals-n-product-and-sum: 1 комбинаций
+rational-equations-quadratic-odz: 1 комбинаций
+rational-equations-substitution: 1 комбинаций
+rational-equations-zero-fraction: 1 комбинаций
+rational-expressions-basic-cancel: 1 комбинаций
+rational-expressions-different-denominators: 1 комбинаций
+rational-expressions-four-operations: 1 комбинаций
+rational-fraction-diff-squares: 1 комбинаций
+rational-fraction-quadratic-reduction: 1 комбинаций
+rational-fraction-same-denom-add: 1 комбинаций
+rational-ops-add-negatives: 1 комбинаций
+rational-ops-module-and-cube: 1 комбинаций
+rational-ops-mult-div-signs: 1 комбинаций
+rational-powers-negative-fractional: 1 комбинаций
+rational-powers-single-eval: 1 комбинаций
+rational-powers-sum: 1 комбинаций
+rational-reducible-composite-substitution: 1 комбинаций
+regular-hexagon-perimeter: 1 комбинаций
+regular-polygon-interior-angle: 1 комбинаций
+regular-polyhedra-cube-edges: 1 комбинаций
+regular-polyhedra-euler-dodecahedron: 1 комбинаций
+regular-polyhedra-tetrahedron-surface: 1 комбинаций
+regular-triangle-side-circumradius: 1 комбинаций
+revolution-cone-generatrix: 1 комбинаций
+revolution-cylinder-axis-section: 1 комбинаций
+revolution-cylinder-parallel-section: 1 комбинаций
+rhombus-perimeter-via-diagonals: 1 комбинаций
+right-triangle-30-find-hyp: 1 комбинаций
+right-triangle-30-find-leg: 1 комбинаций
+right-triangle-30-sum-sides: 1 комбинаций
+roots-denominator-rationalization: 1 комбинаций
+roots-like-radicals-add: 1 комбинаций
+roots-multiplication-direct: 1 комбинаций
+rounding-cascade-nines: 1 комбинаций
+rounding-direct-hundreds: 1 комбинаций
+rounding-reverse-bounds: 1 комбинаций
+similar-triangles-area-ratio: 1 комбинаций
+similar-triangles-bisector: 1 комбинаций
+similar-triangles-direct-ratio: 1 комбинаций
+sine-law-circumradius: 1 комбинаций
+skew-lines-cube-diagonals-angle: 1 комбинаций
+skew-lines-face-diagonal-and-edge: 1 комбинаций
+skew-lines-perpendicular-edges: 1 комбинаций
+space-angles-cube-face-diagonal: 1 комбинаций
+space-angles-inclined-line: 1 комбинаций
+space-angles-three-cosines: 1 комбинаций
+space-distances-cube-planes: 1 комбинаций
+space-distances-line-to-plane: 1 комбинаций
+space-distances-point-to-triangle: 1 комбинаций
+sphere-ball-volume-exact: 1 комбинаций
+sphere-plane-section-area: 1 комбинаций
+sphere-surface-area-direct: 1 комбинаций
+stereometry-axioms-planes-count: 1 комбинаций
+stereometry-lines-count: 1 комбинаций
+stereometry-three-points-axiom: 1 комбинаций
+tangent-angle-sixty-degrees: 1 комбинаций
+tangent-segments-equal: 1 комбинаций
+triangle-angles-ratio: 1 комбинаций
+triangle-area-via-sine: 1 комбинаций
+triangle-external-angle: 1 комбинаций
+triangle-isosceles-base-angle: 1 комбинаций
+triangle-isosceles-find-side: 1 комбинаций
+triangle-isosceles-median-perimeter: 1 комбинаций
+triangle-isosceles-ratio-sides: 1 комбинаций
+trig-basic-obtuse-cos-from-sin: 1 комбинаций
+trig-basic-reduction-formulas: 1 комбинаций
+trig-basic-table-angle: 1 комбинаций
+trig-eq-quadratic-substitution: 1 комбинаций
+trig-eq-simple-cos: 1 комбинаций
+trig-eq-simple-sin: 1 комбинаций
+trig-formula-double-angle-eval: 1 комбинаций
+trig-formula-main-identity: 1 комбинаций
+trig-formula-simplify-square: 1 комбинаций
+trig-func-parity: 1 комбинаций
+trig-func-period-cos: 1 комбинаций
+trig-func-range-sin: 1 комбинаций
+unified-arith-prog-find-term: 1 комбинаций
+unified-arith-prog-sum-first-n: 1 комбинаций
+unified-geom-prog-infinite-sum: 1 комбинаций
+vectors-dot-product: 1 комбинаций
+vectors-length: 1 комбинаций
+vectors-perpendicular-parameter: 1 комбинаций
+vectors-space-dot-product: 1 комбинаций
+vectors-space-length: 1 комбинаций
+vectors-space-points-distance: 1 комбинаций
+vertical-sum-three-angles: 1 комбинаций
+vieta-fraction-sum: 1 комбинаций
+vieta-sum-squares: 1 комбинаций
+volumes-cone-volume: 1 комбинаций
+volumes-cylinder-direct: 1 комбинаций
+volumes-sphere-surface: 1 комбинаций
+word-linear-cost-system: 1 комбинаций
+word-linear-motion-meeting: 1 комбинаций
+word-linear-numbers-diff: 1 комбинаций
+word-parts-multiple-times: 1 комбинаций
+word-parts-sum-diff-direct: 1 комбинаций
+word-parts-transfer-equal: 1 комбинаций
+word-quadratic-rectangle-area: 1 комбинаций
+work-problem-rate-difference: 1 комбинаций
+work-problems-joint: 1 комбинаций
+
+=== CROSS-COMBINATION TEMPLATE ID REUSE ===
+Один и тот же TemplateId не используется в разных TopicId/Difficulty комбинациях.
+TemplateId, используемых в нескольких комбинациях: 0
+
+=== DIVERSITY CHECK ===
+WARNING: alg-07-factoring | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: factoring-common-monomial-direct
+  Первый пример: Вынесите общий множитель за скобки: $20x+4y$.
+  Последний пример: Вынесите общий множитель за скобки: $20x+4y$.
+
+WARNING: alg-07-factoring | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: factoring-grouping-four-terms
+  Первый пример: Разложите на множители способом группировки: $7x+7y-3x-3y$.
+  Последний пример: Разложите на множители способом группировки: $7x+7y-3x-3y$.
+
+WARNING: alg-07-factoring | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: factoring-common-and-diff-squares
+  Первый пример: Разложите на множители: $3x^2-48$.
+  Последний пример: Разложите на множители: $3x^2-48$.
+
+WARNING: alg-07-linear-func | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-func-y-intercept
+  Первый пример: Найдите координаты точки пересечения графика функции $y=-2x+6$ с осью ординат ($Oy$).
+  Последний пример: Найдите координаты точки пересечения графика функции $y=-2x+6$ с осью ординат ($Oy$).
+
+WARNING: alg-07-linear-func | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-func-intersection-point
+  Первый пример: Найдите координаты точки пересечения графиков функций $y=3x+2$ и $y=-2x+7$.
+  Последний пример: Найдите координаты точки пересечения графиков функций $y=3x+2$ и $y=-2x+7$.
+
+WARNING: alg-07-linear-func | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-func-find-zero
+  Первый пример: Найдите нуль функции: $y=3x-12$.
+  Последний пример: Найдите нуль функции: $y=3x-12$.
+
+WARNING: alg-07-linear-systems | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-system-simple-sum-diff
+  Первый пример: Решите систему: $\begin{cases} x+y=10 \\ x-y=4 \end{cases}$
+  Последний пример: Решите систему: $\begin{cases} x+y=10 \\ x-y=4 \end{cases}$
+
+WARNING: alg-07-linear-systems | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-system-multiplied-addition
+  Первый пример: Решите систему уравнений: $\begin{cases} 2x+3y=13 \\ 3x-2y=0 \end{cases}$
+  Последний пример: Решите систему уравнений: $\begin{cases} 2x+3y=13 \\ 3x-2y=0 \end{cases}$
+
+WARNING: alg-07-linear-systems | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: linear-system-substitution
+  Первый пример: Решите систему методом подстановки: $\begin{cases} x+4y=14 \\ 2x-y=1 \end{cases}$
+  Последний пример: Решите систему методом подстановки: $\begin{cases} x+4y=14 \\ 2x-y=1 \end{cases}$
+
+WARNING: alg-07-mult-formulas | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: mult-formula-square-binomial
+  Первый пример: Раскройте скобки: $(3x-2)^2$.
+  Последний пример: Раскройте скобки: $(3x-2)^2$.
+
+WARNING: alg-07-mult-formulas | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: mult-formula-diff-squares
+  Первый пример: Вычислите наиболее рациональным способом: $87^2-73^2$.
+  Последний пример: Вычислите наиболее рациональным способом: $87^2-73^2$.
+
+WARNING: alg-07-mult-formulas | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: mult-formula-simplify-mix
+  Первый пример: Упростите выражение: $(x-4)(x+4)-(x-3)^2$.
+  Последний пример: Упростите выражение: $(x-4)(x+4)-(x-3)^2$.
+
+WARNING: alg-09-rational-equations | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-equations-zero-fraction
+  Первый пример: Решите уравнение: $\frac{x^2-9}{x-3}=0$.
+  Последний пример: Решите уравнение: $\frac{x^2-9}{x-3}=0$.
+
+WARNING: alg-09-rational-equations | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-equations-substitution
+  Первый пример: Решите уравнение: $\frac{1}{x^2+2x}+\frac{3}{x^2+2x}=1$.
+  Последний пример: Решите уравнение: $\frac{1}{x^2+2x}+\frac{3}{x^2+2x}=1$.
+
+WARNING: alg-09-rational-equations | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-equations-quadratic-odz
+  Первый пример: Решите уравнение: $\frac{x^2-3x+2}{x-1}=2$.
+  Последний пример: Решите уравнение: $\frac{x^2-3x+2}{x-1}=2$.
+
+WARNING: alg-09-rational-expressions | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-expressions-basic-cancel
+  Первый пример: Сократите дробь: $\frac{4a^2}{2a}$.
+  Последний пример: Сократите дробь: $\frac{4a^2}{2a}$.
+
+WARNING: alg-09-rational-expressions | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-expressions-four-operations
+  Первый пример: Упростите выражение: $\frac{x^2-9}{x^2-6x+9}\cdot\frac{x-3}{x+3}+\frac{4}{x+3}-\frac{2}{x+3}$.
+  Последний пример: Упростите выражение: $\frac{x^2-9}{x^2-6x+9}\cdot\frac{x-3}{x+3}+\frac{4}{x+3}-\frac{2}{x+3}$.
+
+WARNING: alg-09-rational-expressions | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: rational-expressions-different-denominators
+  Первый пример: Выполните сложение: $\frac{1}{x-1}+\frac{2}{x+1}$.
+  Последний пример: Выполните сложение: $\frac{1}{x-1}+\frac{2}{x+1}$.
+
+WARNING: alg-10-irrational-equations | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: irrational-basic
+  Первый пример: Решите уравнение: $\sqrt{x}=3$.
+  Последний пример: Решите уравнение: $\sqrt{x}=3$.
+
+WARNING: alg-10-irrational-equations | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: irrational-two-squarings
+  Первый пример: Решите уравнение: $\sqrt{x+3}+\sqrt{3x-2}=\sqrt{4x+5}$.
+  Последний пример: Решите уравнение: $\sqrt{x+3}+\sqrt{3x-2}=\sqrt{4x+5}$.
+
+WARNING: alg-10-irrational-equations | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: irrational-square-check
+  Первый пример: Решите уравнение: $\sqrt{2x^2-3x-5}=x-1$.
+  Последний пример: Решите уравнение: $\sqrt{2x^2-3x-5}=x-1$.
+
+WARNING: alg-11-power-function | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: power-function-value-basic
+  Первый пример: Для функции $f(x)=x^{\frac32}$ найдите $f(4)$.
+  Последний пример: Для функции $f(x)=x^{\frac32}$ найдите $f(4)$.
+
+WARNING: alg-11-power-function | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: power-function-domain-combined
+  Первый пример: Найдите область определения функции: $f(x)=(x^2-5x+4)^{\frac{23}{10}}-\left(\frac{16-x^2}{x+3}\right)^{-\frac37}$.
+  Последний пример: Найдите область определения функции: $f(x)=(x^2-5x+4)^{\frac{23}{10}}-\left(\frac{16-x^2}{x+3}\right)^{-\frac37}$.
+
+WARNING: alg-11-power-function | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: power-function-domain-medium
+  Первый пример: Найдите область определения функции: $y=(x^2-5x+4)^{\frac{17}{10}}+(2x-6)^{-\sqrt3}$.
+  Последний пример: Найдите область определения функции: $y=(x^2-5x+4)^{\frac{17}{10}}+(2x-6)^{-\sqrt3}$.
+
+WARNING: geom-07-adjacent-vertical | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: adjacent-angles-ratio
+  Первый пример: Один из смежных углов в $3$ раза больше другого. Найдите градусную меру большего угла.
+  Последний пример: Один из смежных углов в $3$ раза больше другого. Найдите градусную меру большего угла.
+
+WARNING: geom-07-circle | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circle-diameter-radius
+  Первый пример: Диаметр окружности равен 16 см. Найдите радиус.
+  Последний пример: Диаметр окружности равен 16 см. Найдите радиус.
+
+WARNING: geom-07-circle | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circle-inscribed-rectangle-area
+  Первый пример: В окружность радиуса 13 см вписан прямоугольник. Одна сторона равна 10 см. Найдите площадь прямоугольника.
+  Последний пример: В окружность радиуса 13 см вписан прямоугольник. Одна сторона равна 10 см. Найдите площадь прямоугольника.
+
+WARNING: geom-07-circle | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circle-chord-triangle-perimeter
+  Первый пример: Центр O окружности соединён с концами хорды AB. OA = OB = 5 см, AB = 6 см. Найдите периметр треугольника OAB.
+  Последний пример: Центр O окружности соединён с концами хорды AB. OA = OB = 5 см, AB = 6 см. Найдите периметр треугольника OAB.
+
+WARNING: geom-07-triangle-congruence | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-isosceles-find-side
+  Первый пример: Периметр равнобедренного треугольника равен $26$ см, а основание имеет длину $10$ см. Найдите длину боковой стороны.
+  Последний пример: Периметр равнобедренного треугольника равен $26$ см, а основание имеет длину $10$ см. Найдите длину боковой стороны.
+
+WARNING: geom-07-triangle-congruence | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-isosceles-median-perimeter
+  Первый пример: В равнобедренном треугольнике длина основания равна 12 см, а медиана, проведённая к основанию, равна 8 см. Найдите периметр треугольника.
+  Последний пример: В равнобедренном треугольнике длина основания равна 12 см, а медиана, проведённая к основанию, равна 8 см. Найдите периметр треугольника.
+
+WARNING: geom-07-triangle-congruence | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-isosceles-ratio-sides
+  Первый пример: В равнобедренном треугольнике боковая сторона в 2 раза больше основания длиной 7 см. Найдите длину боковой стороны.
+  Последний пример: В равнобедренном треугольнике боковая сторона в 2 раза больше основания длиной 7 см. Найдите длину боковой стороны.
+
+WARNING: geom-07-triangles-elements | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-external-angle
+  Первый пример: Внешний угол треугольника равен сумме двух внутренних углов, не смежных с ним. Эти углы равны $50^\circ$ и $60^\circ$. Найдите внешний угол.
+  Последний пример: Внешний угол треугольника равен сумме двух внутренних углов, не смежных с ним. Эти углы равны $50^\circ$ и $60^\circ$. Найдите внешний угол.
+
+WARNING: geom-07-triangles-elements | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-angles-ratio
+  Первый пример: Углы треугольника относятся как $2:3:4$. Найдите величину наибольшего угла.
+  Последний пример: Углы треугольника относятся как $2:3:4$. Найдите величину наибольшего угла.
+
+WARNING: geom-07-triangles-elements | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: triangle-isosceles-base-angle
+  Первый пример: В равнобедренном треугольнике угол при вершине равен $40^\circ$. Найдите угол при основании.
+  Последний пример: В равнобедренном треугольнике угол при вершине равен $40^\circ$. Найдите угол при основании.
+
+WARNING: geom-08-circle-tangent | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circle-tangent-radius-perpendicular
+  Первый пример: Какой угол образует радиус, проведённый в точку касания, с касательной прямой?
+  Последний пример: Какой угол образует радиус, проведённый в точку касания, с касательной прямой?
+
+WARNING: geom-08-circle-tangent | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circle-tangent-external-common-tangent
+  Первый пример: Две окружности радиусов 9 см и 4 см внешне касаются. Общая внешняя касательная касается их в точках A и B. Найдите длину AB.
+  Последний пример: Две окружности радиусов 9 см и 4 см внешне касаются. Общая внешняя касательная касается их в точках A и B. Найдите длину AB.
+
+WARNING: geom-08-circle-tangent | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: geom08-circle-tangent-external-point-pyth
+  Первый пример: Из точки M к окружности радиуса 6 см проведена касательная длиной 8 см. Найдите расстояние OM.
+  Последний пример: Из точки M к окружности радиуса 6 см проведена касательная длиной 8 см. Найдите расстояние OM.
+
+WARNING: geom-09-circles-quadrilaterals | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circles-quad-opposite-angle
+  Первый пример: Четырёхугольник вписан в окружность. Один из его углов равен 76°. Найдите противоположный угол.
+  Последний пример: Четырёхугольник вписан в окружность. Один из его углов равен 76°. Найдите противоположный угол.
+
+WARNING: geom-09-circles-quadrilaterals | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circles-quad-right-trapezoid
+  Первый пример: Окружность, вписанная в прямоугольную трапецию, делит большую боковую сторону точкой касания на отрезки 1 см и 4 см. Найдите площадь трапеции.
+  Последний пример: Окружность, вписанная в прямоугольную трапецию, делит большую боковую сторону точкой касания на отрезки 1 см и 4 см. Найдите площадь трапеции.
+
+WARNING: geom-09-circles-quadrilaterals | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: circles-quad-isosceles-trapezoid
+  Первый пример: В равнобедренную трапецию с основаниями 4 см и 16 см вписана окружность. Найдите площадь трапеции.
+  Последний пример: В равнобедренную трапецию с основаниями 4 см и 16 см вписана окружность. Найдите площадь трапеции.
+
+WARNING: geom-09-inscribed-circumscribed-circles | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: inscribed-circumscribed-right-triangle
+  Первый пример: Гипотенуза прямоугольного треугольника равна 10 см. Найдите радиус описанной окружности.
+  Последний пример: Гипотенуза прямоугольного треугольника равна 10 см. Найдите радиус описанной окружности.
+
+WARNING: geom-09-inscribed-circumscribed-circles | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: inscribed-circumscribed-euler
+  Первый пример: В прямоугольном треугольнике с катетами 12 см и 16 см найдите расстояние между центрами вписанной и описанной окружностей.
+  Последний пример: В прямоугольном треугольнике с катетами 12 см и 16 см найдите расстояние между центрами вписанной и описанной окружностей.
+
+WARNING: geom-09-inscribed-circumscribed-circles | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: inscribed-circumscribed-isosceles
+  Первый пример: В равнобедренном треугольнике боковые стороны равны 10 см, основание равно 12 см. Найдите радиус вписанной окружности.
+  Последний пример: В равнобедренном треугольнике боковые стороны равны 10 см, основание равно 12 см. Найдите радиус вписанной окружности.
+
+WARNING: geom-10-stereometry-axioms | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: stereometry-three-points-axiom
+  Первый пример: Сколько неколлинеарных точек достаточно, чтобы однозначно определить плоскость?
+  Последний пример: Сколько неколлинеарных точек достаточно, чтобы однозначно определить плоскость?
+
+WARNING: geom-11-cone | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: cone-total-surface
+  Первый пример: Радиус основания конуса равен $3$ см, а образующая равна $5$ см. Найдите площадь полной поверхности конуса (в ответе запишите $\frac{S}{\pi}$).
+  Последний пример: Радиус основания конуса равен $3$ см, а образующая равна $5$ см. Найдите площадь полной поверхности конуса (в ответе запишите $\frac{S}{\pi}$).
+
+WARNING: geom-11-cone | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: cone-lateral-surface-pyth
+  Первый пример: Высота конуса равна $8$ см, а радиус основания — $6$ см. Найдите площадь боковой поверхности конуса (в ответе запишите $\frac{S}{\pi}$).
+  Последний пример: Высота конуса равна $8$ см, а радиус основания — $6$ см. Найдите площадь боковой поверхности конуса (в ответе запишите $\frac{S}{\pi}$).
+
+WARNING: geom-11-pyramid | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: pyramid-volume-via-apothem
+  Первый пример: В правильной четырёхугольной пирамиде сторона основания равна $6$ см, а апофема — $5$ см. Найдите объём пирамиды.
+  Последний пример: В правильной четырёхугольной пирамиде сторона основания равна $6$ см, а апофема — $5$ см. Найдите объём пирамиды.
+
+WARNING: geom-11-regular-polyhedra | Базовый → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: regular-polyhedra-cube-edges
+  Первый пример: Сколько рёбер имеет правильный гексаэдр (куб)?
+  Последний пример: Сколько рёбер имеет правильный гексаэдр (куб)?
+
+WARNING: geom-11-regular-polyhedra | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: regular-polyhedra-tetrahedron-surface
+  Первый пример: Ребро правильного тетраэдра равно $6$ см. Найдите площадь его полной поверхности (в ответе запишите $\frac{S}{\sqrt{3}}$).
+  Последний пример: Ребро правильного тетраэдра равно $6$ см. Найдите площадь его полной поверхности (в ответе запишите $\frac{S}{\sqrt{3}}$).
+
+WARNING: geom-11-regular-polyhedra | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: regular-polyhedra-euler-dodecahedron
+  Первый пример: Правильный додекаэдр имеет 12 граней и 20 вершин. Сколько рёбер имеет правильный додекаэдр?
+  Последний пример: Правильный додекаэдр имеет 12 граней и 20 вершин. Сколько рёбер имеет правильный додекаэдр?
+
+WARNING: geom-11-sphere-ball | Сложный → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: sphere-plane-section-area
+  Первый пример: Шар радиусом $10$ см пересечён плоскостью на расстоянии $6$ см от центра. Найдите площадь получившегося кругового сечения (в ответе запишите $\frac{S}{\pi}$).
+  Последний пример: Шар радиусом $10$ см пересечён плоскостью на расстоянии $6$ см от центра. Найдите площадь получившегося кругового сечения (в ответе запишите $\frac{S}{\pi}$).
+
+WARNING: geom-11-sphere-ball | Средний → 1 уникальная задача из 20
+  Уникальных ответов: 1
+  Разных TemplateId: 1
+  TemplateId: sphere-ball-volume-exact
+  Первый пример: Радиус шара равен $3$ см. Найдите объём шара (в ответе запишите $\frac{V}{\pi}$).
+  Последний пример: Радиус шара равен $3$ см. Найдите объём шара (в ответе запишите $\frac{V}{\pi}$).
+
+
+Комбинаций с низким разнообразием: 52
+Комбинаций с одним уникальным условием: 52
+
+=== RESULTS BY DIFFICULTY ===
+Базовый: 2220/2220 PASS
+Средний: 2220/2220 PASS
+Сложный: 2220/2220 PASS
+
+Время выполнения: 00:00:00.6036773
