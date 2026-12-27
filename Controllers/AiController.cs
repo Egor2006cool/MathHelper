@@ -1712,15 +1712,20 @@ namespace TutorAiSystem.Controllers
                 GenerateTasksResponseDto finalResult;
                 if (!approvedTasks.Any())
                 {
+                    bool requestedStrictEquationTopic = quotaPlans.Any(p =>
+                        MathCoreTopicPolicy.IsStrictEquationTopic(p.TopicId));
+
                     string lastErr = AiProviderService.GetLastError(jobId);
                     string details = !string.IsNullOrWhiteSpace(lastErr)
                         ? lastErr
-                        : "Модели вернули пустые ответы.";
+                        : "Модели не вернули подходящие условия.";
 
                     finalResult = new GenerateTasksResponseDto
                     {
                         StudentId = studentId,
-                        Message = $"Ошибка OpenRouter: {details}",
+                        Message = requestedStrictEquationTopic
+                            ? "Не удалось сформировать задания, прошедшие точную проверку математического ядра. Неподдержанные условия не были переданы на решение через CAS или ИИ. Попробуйте повторить генерацию."
+                            : $"Ошибка OpenRouter: {details}",
                         Tasks = new List<FinalTaskDto>()
                     };
                 }
