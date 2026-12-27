@@ -43,6 +43,7 @@ namespace TutorAiSystem.Services
             AssertUnsupported("1/x=2", "variable denominator", failures);
             AssertUnsupported("x+y=3", "multiple variables", failures);
             AssertUnsupported("x^2<4", "inequality", failures);
+            AssertUnsupported("x!=2", "not-equal relation", failures);
             AssertUnsupported("x=2 и y=3", "multiple relations", failures);
             AssertUnsupported("2x=4=8", "multiple equalities", failures);
             AssertUnsupported("0=0", "constant-only relation without a variable", failures);
@@ -63,6 +64,16 @@ namespace TutorAiSystem.Services
                 "A degree-two equation must match the quadratic curriculum topic.", failures);
             Assert(!MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.QuadraticEquations, linearTopic),
                 "A linear equation must not pass the quadratic curriculum topic gate.", failures);
+            Assert(MathCoreTopicPolicy.MatchesQuestion(MathCoreTopicPolicy.LinearEquations,
+                    "Решите уравнение $2x-4=0$.", linearTopic),
+                "A Russian solve-equation prompt must pass the strict topic form gate.", failures);
+            Assert(MathCoreTopicPolicy.MatchesQuestion(MathCoreTopicPolicy.QuadraticEquations,
+                    "x^2-4=0", quadraticTopic),
+                "A standalone imported equation must pass the strict topic form gate.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesQuestion(MathCoreTopicPolicy.QuadraticEquations,
+                    "Пусть x_1 и x_2 — корни уравнения x^2-4=0. Найдите значение выражения.",
+                    quadraticTopic),
+                "A Vieta-expression question must not be answered as a root-solving task.", failures);
 
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
             Assert(!ambiguous.IsPublishable,
