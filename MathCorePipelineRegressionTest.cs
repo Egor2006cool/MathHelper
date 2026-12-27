@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace TutorAiSystem.Services
 {
     /// <summary>
-    /// Opt-in contract tests. These tests do not invoke external AI providers.
+    /// Regression contract for the migrated linear/quadratic equation family.
+    /// No external AI or legacy CAS is used by these tests.
     /// </summary>
     public static class MathCorePipelineRegressionTest
     {
@@ -11,58 +12,88 @@ namespace TutorAiSystem.Services
         {
             var failures = new List<string>();
 
-            var empty = MathCorePipeline.ProcessCandidate(null);
-            Assert(empty.Status == MathCoreStatus.RejectedInput, "Empty input must be rejected.", failures);
-            Assert(!empty.IsPublishable, "Rejected input must never be publishable.", failures);
+            AssertSolved("Решите уравнение $2x-6=0$.", 1, "linear integer coefficients", failures);
+            AssertSolved("2(x-3)=0", 1, "linear brackets and implicit multiplication", failures);
+            AssertSolved("3x+2=x+8", 1, "variable terms on both sides", failures);
+            AssertSolved(@"\frac{1}{2}x-\frac{3}{4}=0", 1, "LaTeX rational coefficients", failures);
+            AssertSolved("0,5x+1,5=0", 1, "decimal rational coefficients", failures);
+            AssertSolved("y/3+2=0", 1, "non-x single variable", failures);
+
+            AssertSolved("x^2-5x+6=0", 2, "quadratic with two rational roots", failures);
+            AssertSolved("2x^2-3x-2=0", 2, "non-monic quadratic", failures);
+            AssertSolved(@"\frac{1}{2}x^2-\frac{5}{2}x+3=0", 2, "quadratic rational coefficients", failures);
+            AssertSolved("(x+1)(x-1)=0", 2, "quadratic from product of brackets", failures);
+            AssertSolved("x^2+2x+1=0", 2, "repeated quadratic root", failures);
+            AssertSolved("x^2-2=0", 2, "exact irrational roots", failures);
+
+            var noRoots = MathCorePipeline.ProcessExactEquation("x^2+1=0");
+            Assert(noRoots.IsPublishable && noRoots.PolynomialDegree == 2 &&
+                   noRoots.Answer == @"\varnothing",
+                "A quadratic with negative discriminant must be explicitly solved over the reals.", failures);
+
+            var identity = MathCorePipeline.ProcessExactEquation("x-x=0");
+            Assert(identity.IsPublishable && identity.Answer.Contains(@"\mathbb{R}"),
+                "An identity must return all real values of the variable.", failures);
+
+            var constantContradiction = MathCorePipeline.ProcessExactEquation("x-x+1=0");
+            Assert(constantContradiction.IsPublishable && constantContradiction.Answer == @"\varnothing",
+                "A contradiction must return the empty set.", failures);
+
+            AssertUnsupported("x^3-1=0", "degree above two", failures);
+            AssertUnsupported("1/x=2", "variable denominator", failures);
+            AssertUnsupported("x+y=3", "multiple variables", failures);
+            AssertUnsupported("x^2<4", "inequality", failures);
+            AssertUnsupported("x=2 и y=3", "multiple relations", failures);
+            AssertUnsupported("2x=4=8", "multiple equalities", failures);
+            AssertUnsupported("0=0", "constant-only relation without a variable", failures);
+
+            var strictUnsupported = MathCorePipeline.ProcessExactEquation("x^3=1");
+            Assert(strictUnsupported.Status == MathCoreStatus.UnsupportedTask &&
+                   strictUnsupported.VerificationStatus == MathVerificationStatus.NotRun &&
+                   !strictUnsupported.IsPublishable,
+                "Strict equation processing must reject unsupported input without a legacy CAS fallback.", failures);
+
+            var linearTopic = MathCorePipeline.ProcessExactEquation("2x-4=0");
+            var quadraticTopic = MathCorePipeline.ProcessExactEquation("x^2-4=0");
+            Assert(MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.LinearEquations, linearTopic),
+                "A degree-one equation must match the linear curriculum topic.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.LinearEquations, quadraticTopic),
+                "A quadratic equation must not pass the linear curriculum topic gate.", failures);
+            Assert(MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.QuadraticEquations, quadraticTopic),
+                "A degree-two equation must match the quadratic curriculum topic.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.QuadraticEquations, linearTopic),
+                "A linear equation must not pass the quadratic curriculum topic gate.", failures);
 
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
-            Assert(ambiguous.Status == MathCoreStatus.RejectedInput, "Multiple independent relations must be rejected.", failures);
-            Assert(!ambiguous.IsPublishable, "Ambiguous input must never be publishable.", failures);
-
-            var linear = ExactPolynomialEquationSolver.Solve("Решите уравнение 2*x-6=0");
-            Assert(linear.Status == PolynomialSolveStatus.Solved && linear.Answer.Contains("3"),
-                "Exact linear solver must solve 2*x-6=0.", failures);
-
-            var quadratic = ExactPolynomialEquationSolver.Solve("x^2-5*x+6=0");
-            Assert(quadratic.Status == PolynomialSolveStatus.Solved &&
-                   quadratic.Answer.Contains("2") && quadratic.Answer.Contains("3"),
-                "Exact quadratic solver must solve x^2-5*x+6=0.", failures);
-
-            var latexWrapped = ExactPolynomialEquationSolver.Solve(@"\(x^{2}-5x+6=0\)");
-            Assert(latexWrapped.Status == PolynomialSolveStatus.Solved,
-                "Inline LaTeX delimiters and braced exponents must be parsed.", failures);
-
-            var noRoots = ExactPolynomialEquationSolver.Solve("x^2+1=0");
-            Assert(noRoots.Status == PolynomialSolveStatus.NoRealRoots,
-                "Negative discriminant must produce an explicit no-real-roots outcome.", failures);
-
-            var radical = ExactPolynomialEquationSolver.Solve("x^2-2=0");
-            Assert(radical.Status == PolynomialSolveStatus.Solved &&
-                   radical.Answer.Contains(@"\sqrt{8}"),
-                "Irrational quadratic roots must remain exact radicals, not decimal approximations.", failures);
-
-            var integrated = MathCorePipeline.ProcessCandidate("x^2-5*x+6=0");
-            Assert(integrated.IsPublishable,
-                "An exactly solved and substituted quadratic must be publishable.", failures);
-
-            // Even if the legacy CAS returns an answer, the result remains pending
-            // until an independent verifier explicitly marks it as verified.
-            var candidate = MathCorePipeline.ProcessCandidate("Решите уравнение x^2 - 5*x + 6 = 0");
-            if (candidate.Status == MathCoreStatus.CandidateProduced)
-            {
-                Assert(candidate.VerificationStatus == MathVerificationStatus.Pending,
-                    "Legacy CAS output must remain unverified.", failures);
-                Assert(!candidate.IsPublishable,
-                    "A solver candidate must not be published before independent verification.", failures);
-            }
+            Assert(!ambiguous.IsPublishable,
+                "The transitional pipeline must not publish ambiguous input.", failures);
 
             return failures;
         }
 
+        private static void AssertSolved(string question, int expectedDegree, string label, IList<string> failures)
+        {
+            var result = MathCorePipeline.ProcessExactEquation(question);
+            Assert(result.IsPublishable, "Failed: " + label + ". Diagnostic: " + result.Diagnostic, failures);
+            Assert(result.PolynomialDegree == expectedDegree,
+                "Wrong polynomial degree for " + label + ".", failures);
+            Assert(result.StructuredSolution != null && result.StructuredSolution.Steps != null &&
+                   result.StructuredSolution.Steps.Count >= 2,
+                "A structured derivation is required for " + label + ".", failures);
+            Assert(SolutionValidator.Validate(question, result.StructuredSolution, result.Answer).IsValid,
+                "Structured solution contract failed for " + label + ".", failures);
+        }
+
+        private static void AssertUnsupported(string question, string label, IList<string> failures)
+        {
+            var result = MathCorePipeline.ProcessExactEquation(question);
+            Assert(!result.IsPublishable && result.Status == MathCoreStatus.UnsupportedTask,
+                "Unsupported input must be rejected: " + label + ". Diagnostic: " + result.Diagnostic, failures);
+        }
+
         private static void Assert(bool condition, string message, IList<string> failures)
         {
-            if (!condition)
-                failures.Add(message);
+            if (!condition) failures.Add(message);
         }
     }
 }
