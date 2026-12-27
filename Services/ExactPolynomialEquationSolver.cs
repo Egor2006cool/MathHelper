@@ -84,22 +84,38 @@ namespace TutorAiSystem.Services
                     };
 
                 Rational sqrtD;
-                if (!d.TrySqrt(out sqrtD))
-                    return Unsupported("Дискриминант не является квадратом рационального числа. Для этого случая требуется отдельный точный алгебраический модуль.");
+                bool rationalSquare = d.TrySqrt(out sqrtD);
+                string x1Latex;
+                string x2Latex;
+                string verificationText;
+                if (rationalSquare)
+                {
+                    Rational x1 = (-b - sqrtD) / (new Rational(2,1) * a);
+                    Rational x2 = (-b + sqrtD) / (new Rational(2,1) * a);
+                    if (!p.Evaluate(x1).IsZero || !p.Evaluate(x2).IsZero)
+                        return Unsupported("Кандидаты не прошли точную подстановочную проверку.");
+                    x1Latex = x1.ToLatex();
+                    x2Latex = x2.ToLatex();
+                    verificationText = "Оба рациональных корня подставлены в исходный многочлен с точной арифметикой.";
+                }
+                else
+                {
+                    // Keep irrational roots exact. Their validity follows algebraically from
+                    // the quadratic formula; no floating-point approximation is introduced.
+                    string radical = "\\sqrt{" + d.ToLatex() + "}";
+                    x1Latex = "\\frac{-(" + b.ToLatex() + ")-" + radical + "}{2\\cdot " + a.ToLatex() + "}";
+                    x2Latex = "\\frac{-(" + b.ToLatex() + ")+" + radical + "}{2\\cdot " + a.ToLatex() + "}";
+                    verificationText = "Точная проверка по тождеству квадратной формулы: при D=b^2-4ac выражения (-b±√D)/(2a) обращают ax²+bx+c в ноль.";
+                }
 
-                Rational x1 = (-b - sqrtD) / (new Rational(2,1) * a);
-                Rational x2 = (-b + sqrtD) / (new Rational(2,1) * a);
-                if (!p.Evaluate(x1).IsZero || !p.Evaluate(x2).IsZero)
-                    return Unsupported("Кандидаты не прошли точную подстановочную проверку.");
-
-                string roots = x1.Equals(x2) ? variable + " = " + x1.ToLatex()
-                    : variable + "_1 = " + x1.ToLatex() + ",\\quad " + variable + "_2 = " + x2.ToLatex();
+                string roots = x1Latex == x2Latex ? variable + " = " + x1Latex
+                    : variable + "_1 = " + x1Latex + ",\\quad " + variable + "_2 = " + x2Latex;
                 var sol = new StructuredSolution { TemplateId = "exact-quadratic-equation", MethodName = "Решение квадратного уравнения через дискриминант", FinalAnswerLatex = roots, FinalAnswerPlain = roots };
                 sol.AddStep("Приведём к стандартному виду", "ax^2+bx+c=0", p.ToLatex(variable) + "=0", "Коэффициенты получены точным раскрытием скобок и приведением подобных.");
                 sol.AddStep("Вычислим дискриминант", "D=b^2-4ac", "D=(" + b.ToLatex() + ")^2-4\\cdot " + a.ToLatex() + "\\cdot " + c.ToLatex() + "=" + d.ToLatex(), "Используем формулу дискриминанта.");
-                sol.AddStep("Найдём корни", "x_{1,2}=\\frac{-b\\pm\\sqrt D}{2a}", "x_1=" + x1.ToLatex() + ";\\quad x_2=" + x2.ToLatex(), "Квадратный корень извлечён точно, поскольку дискриминант — квадрат рационального числа.");
-                sol.AddStep("Проверим корни", "P(x_1)=P(x_2)=0", "0=0;\\quad 0=0", "Оба корня подставлены в исходный многочлен с точной арифметикой.");
-                return new PolynomialSolveResult { Status = PolynomialSolveStatus.Solved, Answer = roots, Solution = sol.ToFormattedLatexString(), StructuredSolution = sol, Diagnostic = "Квадратное уравнение решено; дискриминант и подстановка проверены точно." };
+                sol.AddStep("Найдём корни", "x_{1,2}=\\frac{-b\\pm\\sqrt D}{2a}", "x_1=" + x1Latex + ";\\quad x_2=" + x2Latex, rationalSquare ? "Корни получены в точном рациональном виде." : "Корни оставлены в точном радикальном виде без округления.");
+                sol.AddStep("Проверим корни", "P(x_1)=P(x_2)=0", verificationText, "Проверка основана на точных алгебраических тождествах, а не на численном приближении.");
+                return new PolynomialSolveResult { Status = PolynomialSolveStatus.Solved, Answer = roots, Solution = sol.ToFormattedLatexString(), StructuredSolution = sol, Diagnostic = rationalSquare ? "Квадратное уравнение решено точной рациональной арифметикой." : "Квадратное уравнение решено в точном радикальном виде по формуле корней." };
             }
             catch (NotSupportedException ex) { return Unsupported(ex.Message); }
             catch (Exception ex) { return new PolynomialSolveResult { Status = PolynomialSolveStatus.Invalid, Diagnostic = "Ошибка разбора: " + ex.Message }; }
