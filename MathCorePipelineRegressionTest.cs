@@ -21,6 +21,7 @@ namespace TutorAiSystem.Services
             AssertSolved("y/3+2=0", 1, "non-x single variable", failures);
 
             AssertSolved("x^2-5x+6=0", 2, "quadratic with two rational roots", failures);
+            AssertSolved("x^2+2x+3=x+1", 2, "quadratic with variables on both sides", failures);
             AssertSolved("2x^2-3x-2=0", 2, "non-monic quadratic", failures);
             AssertSolved(@"\frac{1}{2}x^2-\frac{5}{2}x+3=0", 2, "quadratic rational coefficients", failures);
             AssertSolved("(x+1)(x-1)=0", 2, "quadratic from product of brackets", failures);
@@ -75,6 +76,13 @@ namespace TutorAiSystem.Services
                     "Пусть x_1 и x_2 — корни уравнения x^2-4=0. Найдите значение выражения.",
                     quadraticTopic),
                 "A Vieta-expression question must not be answered as a root-solving task.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesQuestion(MathCoreTopicPolicy.QuadraticEquations,
+                    "Решите уравнение $x^2-4=0$. Ответ: 2 и -2.",
+                    quadraticTopic),
+                "A generated task must not leak a model-supplied answer in its condition.", failures);
+            Assert(MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.BasicLinearEquations, linearTopic) &&
+                   MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.LinearEquationsWithBrackets, linearTopic),
+                "The migrated exact solver must cover the foundational linear-equation catalog entries.", failures);
 
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
             Assert(!ambiguous.IsPublishable,
