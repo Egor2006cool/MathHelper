@@ -329,12 +329,31 @@ namespace TutorAiSystem.Services
                 FinalAnswerLatex = @"\varnothing",
                 FinalAnswerPlain = "нет действительных корней"
             };
+            string standardForm = FormatSignedTerm(a, variable + "^2") +
+                                  FormatSignedTerm(b, variable.ToString()) +
+                                  FormatSignedConstant(c);
             solution.AddStep("Приведём к стандартному виду", "ax^2+bx+c=0",
-                a.ToLatex() + variable + "^2+" + b.ToLatex() + variable + "+" + c.ToLatex() + "=0");
+                standardForm + "=0");
             solution.AddStep("Вычислим дискриминант", "D=b^2-4ac", "D=" + d.ToLatex());
             solution.AddStep("Сделаем вывод", "D<0", @"\varnothing",
                 "При отрицательном дискриминанте действительных корней нет.");
             return solution;
+        }
+
+        private static string FormatSignedTerm(Rational coefficient, string term)
+        {
+            if (coefficient.IsZero) return "";
+            string sign = coefficient.Sign < 0 ? "-" : "+";
+            Rational magnitude = coefficient.Sign < 0 ? -coefficient : coefficient;
+            return sign + magnitude.ToLatex() + term;
+        }
+
+        private static string FormatSignedConstant(Rational value)
+        {
+            if (value.IsZero) return "";
+            string sign = value.Sign < 0 ? "-" : "+";
+            Rational magnitude = value.Sign < 0 ? -value : value;
+            return sign + magnitude.ToLatex();
         }
 
         private sealed class Polynomial
