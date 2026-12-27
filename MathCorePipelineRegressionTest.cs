@@ -19,6 +19,27 @@ namespace TutorAiSystem.Services
             Assert(ambiguous.Status == MathCoreStatus.RejectedInput, "Multiple independent relations must be rejected.", failures);
             Assert(!ambiguous.IsPublishable, "Ambiguous input must never be publishable.", failures);
 
+            var linear = ExactPolynomialEquationSolver.Solve("Решите уравнение 2*x-6=0");
+            Assert(linear.Status == PolynomialSolveStatus.Solved && linear.Answer.Contains("3"),
+                "Exact linear solver must solve 2*x-6=0.", failures);
+
+            var quadratic = ExactPolynomialEquationSolver.Solve("x^2-5*x+6=0");
+            Assert(quadratic.Status == PolynomialSolveStatus.Solved &&
+                   quadratic.Answer.Contains("2") && quadratic.Answer.Contains("3"),
+                "Exact quadratic solver must solve x^2-5*x+6=0.", failures);
+
+            var noRoots = ExactPolynomialEquationSolver.Solve("x^2+1=0");
+            Assert(noRoots.Status == PolynomialSolveStatus.NoRealRoots,
+                "Negative discriminant must produce an explicit no-real-roots outcome.", failures);
+
+            var unsupported = ExactPolynomialEquationSolver.Solve("x^2-2=0");
+            Assert(unsupported.Status == PolynomialSolveStatus.Unsupported,
+                "Irrational roots must be marked unsupported, not approximated.", failures);
+
+            var integrated = MathCorePipeline.ProcessCandidate("x^2-5*x+6=0");
+            Assert(integrated.IsPublishable,
+                "An exactly solved and substituted quadratic must be publishable.", failures);
+
             // Even if the legacy CAS returns an answer, the result remains pending
             // until an independent verifier explicitly marks it as verified.
             var candidate = MathCorePipeline.ProcessCandidate("Решите уравнение x^2 - 5*x + 6 = 0");
