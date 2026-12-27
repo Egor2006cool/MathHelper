@@ -42,6 +42,8 @@ namespace TutorAiSystem.Services
                 "A contradiction must return the empty set.", failures);
 
             AssertUnsupported("x^3-1=0", "degree above two", failures);
+            AssertUnsupported("x^0=1", "zero power with a variable domain restriction", failures);
+            AssertUnsupported("0^0=1", "zero to the zero power", failures);
             AssertUnsupported("1/x=2", "variable denominator", failures);
             AssertUnsupported("x+y=3", "multiple variables", failures);
             AssertUnsupported("x^2<4", "inequality", failures);
