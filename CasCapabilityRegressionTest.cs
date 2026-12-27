@@ -120,7 +120,7 @@ namespace TutorAiSystem.Tests
             }
 
             // Проверяем преобразование вложенной дроби отдельно от решения.
-            const string nestedLatex = @"\\frac{\\frac{x}{2} + 1}{x - 1}";
+            const string nestedLatex = @"\frac{\frac{x}{2} + 1}{x - 1}";
             string normalized = CasEngineService.ConvertLatexToCas(nestedLatex);
             report.AppendLine("[INFO] Nested fraction normalization");
             report.AppendLine("  Input: " + nestedLatex);
