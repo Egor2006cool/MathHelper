@@ -22,3 +22,12 @@ jobs:
 
       - name: Build solution
         run: msbuild TutorAiSystem.sln /m /p:Configuration=Release "/p:Platform=Any CPU" /verbosity:minimal
+
+      - name: Run math core regression tests
+        shell: pwsh
+        run: |
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $compiler /nologo /reference:bin\TutorAiSystem.dll /out:bin\MathCoreRegressionRunner.exe tests\MathCoreRegressionRunner.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & bin\MathCoreRegressionRunner.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
