@@ -205,6 +205,7 @@ namespace TutorAiSystem.Services
             }
             public bool IsZero { get { return N.IsZero; } }
             public int Sign { get { return N.Sign; } }
+            public static Rational operator -(Rational a) { return new Rational(-a.N,a.D); }
             public static Rational operator +(Rational a,Rational b) { return new Rational(a.N*b.D+b.N*a.D,a.D*b.D); }
             public static Rational operator -(Rational a,Rational b) { return new Rational(a.N*b.D-b.N*a.D,a.D*b.D); }
             public static Rational operator *(Rational a,Rational b) { return new Rational(a.N*b.N,a.D*b.D); }
