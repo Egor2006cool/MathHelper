@@ -189,6 +189,13 @@ namespace TutorAiSystem.Services
                 if (equationStr.Contains("="))
                 {
                     var parts = equationStr.Split('=');
+                    if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) || string.IsNullOrWhiteSpace(parts[1]))
+                    {
+                        result.Success = false;
+                        result.Error = "Уравнение должно содержать ровно один знак равенства и две непустые части.";
+                        return result;
+                    }
+
                     left = parts[0].Trim();
                     right = parts[1].Trim();
                 }
