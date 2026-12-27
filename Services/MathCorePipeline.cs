@@ -3,25 +3,24 @@ using System;
 namespace TutorAiSystem.Services
 {
     /// <summary>
-    /// Transitional gateway between task generation and the mathematical core.
-    /// It deliberately labels legacy CAS output as an unverified candidate.
-    /// This prevents future orchestration code from confusing "CAS returned an answer"
-    /// with "the task and its solution have been independently verified".
+    /// Gateway for mathematical candidates. Strict migrated topics use ProcessExactEquation
+    /// and never fall back to legacy CAS or model-supplied answers.
     /// </summary>
     public static class MathCorePipeline
     {
-        public static MathCoreResult ProcessCandidate(string question)
+        public static MathCoreResult ProcessExactEquation(string question)
         {
+            var exact = ExactPolynomialEquationSolver.Solve(question);
             var result = new MathCoreResult
             {
                 OriginalQuestion = question,
-                Status = MathCoreStatus.RejectedInput,
-                VerificationStatus = MathVerificationStatus.NotRun
+                Status = MathCoreStatus.UnsupportedTask,
+                VerificationStatus = MathVerificationStatus.NotRun,
+                Diagnostic = exact.Diagnostic,
+                PolynomialDegree = exact.PolynomialDegree,
+                Variable = exact.Variable
             };
 
-            // First route: our own bounded exact solver. It does not call AngouriMath or an AI model.
-            // Only supported linear/quadratic polynomial equations are accepted here.
-            var exact = ExactPolynomialEquationSolver.Solve(question);
             if (exact.Status == PolynomialSolveStatus.Solved ||
                 exact.Status == PolynomialSolveStatus.NoRealRoots ||
                 exact.Status == PolynomialSolveStatus.Identity)
@@ -31,9 +30,27 @@ namespace TutorAiSystem.Services
                 result.Answer = exact.Answer;
                 result.Solution = exact.Solution;
                 result.StructuredSolution = exact.StructuredSolution;
-                result.Diagnostic = exact.Diagnostic;
                 return result;
             }
+
+            if (exact.Status == PolynomialSolveStatus.Invalid)
+                result.Status = MathCoreStatus.SolverFailed;
+
+            return result;
+        }
+
+        public static MathCoreResult ProcessCandidate(string question)
+        {
+            var exactResult = ProcessExactEquation(question);
+            if (exactResult.IsPublishable)
+                return exactResult;
+
+            var result = new MathCoreResult
+            {
+                OriginalQuestion = question,
+                Status = MathCoreStatus.RejectedInput,
+                VerificationStatus = MathVerificationStatus.NotRun
+            };
 
             var intake = MathTaskIntakeGuard.Inspect(question);
             if (!intake.IsAccepted)
@@ -46,14 +63,12 @@ namespace TutorAiSystem.Services
                 return result;
             }
 
-            string answer;
-            string solution;
-            StructuredSolution structured;
-
-            if (!CasEngineService.TrySolveTaskText(question, out answer, out solution, out structured))
+            if (!CasEngineService.TrySolveTaskText(question, out string answer,
+                    out string solution, out StructuredSolution structured))
             {
                 result.Status = MathCoreStatus.SolverFailed;
-                result.Diagnostic = exact.Status == PolynomialSolveStatus.Unsupported ? exact.Diagnostic : "Текущий решатель не смог получить кандидат ответа. Это не означает, что задача не имеет решения.";
+                result.Diagnostic = exactResult.Diagnostic ??
+                    "Текущий решатель не смог получить кандидат ответа.";
                 return result;
             }
 
@@ -70,10 +85,7 @@ namespace TutorAiSystem.Services
         {
             answer = null;
             solution = null;
-
-            if (result == null || !result.IsPublishable)
-                return false;
-
+            if (result == null || !result.IsPublishable) return false;
             answer = result.Answer;
             solution = result.StructuredSolution;
             return true;
