@@ -472,6 +472,8 @@ namespace TutorAiSystem.Services
                     int exponent = text[index++] - '0';
                     if (exponent > 2)
                         throw new NotSupportedException("Поддерживается степень не выше второй.");
+                    if (exponent == 0 && (value.Degree > 0 || value.C0.IsZero))
+                        throw new NotSupportedException("Нулевая степень переменного выражения или нуля требует отдельной проверки ОДЗ.");
                     var result = new Polynomial(new Rational(1, 1), new Rational(0, 1), new Rational(0, 1));
                     for (int i = 0; i < exponent; i++) result = result * value;
                     return result;
