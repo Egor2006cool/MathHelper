@@ -47,7 +47,7 @@ namespace TutorAiSystem.Services
                         Status = PolynomialSolveStatus.Identity,
                         Answer = "любое действительное число",
                         Solution = "Обе части уравнения тождественно равны.",
-                        StructuredSolution = BuildSolution("Уравнение является тождеством", "x \in \mathbb{R}", "Решением является любое действительное число."),
+                        StructuredSolution = BuildSolution("Уравнение является тождеством", @"x \in \mathbb{R}", "Решением является любое действительное число."),
                         Diagnostic = "Тождество подтверждено точной арифметикой."
                     };
 
