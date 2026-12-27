@@ -469,8 +469,10 @@ namespace TutorAiSystem.Services
                     index++;
                     if (index >= text.Length || !char.IsDigit(text[index]))
                         throw new NotSupportedException("Степень должна быть целым числом 0, 1 или 2.");
-                    int exponent = text[index++] - '0';
-                    if (exponent > 2)
+                    int exponentStart = index;
+                    while (index < text.Length && char.IsDigit(text[index])) index++;
+                    int exponent;
+                    if (!int.TryParse(text.Substring(exponentStart, index - exponentStart), out exponent) || exponent > 2)
                         throw new NotSupportedException("Поддерживается степень не выше второй.");
                     if (exponent == 0 && (value.Degree > 0 || value.C0.IsZero))
                         throw new NotSupportedException("Нулевая степень переменного выражения или нуля требует отдельной проверки ОДЗ.");
