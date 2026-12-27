@@ -891,7 +891,8 @@ namespace TutorAiSystem.Controllers
                 var acceptedForVerification = judgedSolutions.Where(x => x.Accepted).ToList();
 
                 var casAccepted = acceptedForVerification.Where(x => casSolvers.ContainsKey(x.TaskId)).ToList();
-                var llmAccepted = acceptedForVerification.Where(x => !casSolvers.ContainsKey(x.TaskId)).ToList();
+                // CAS output is a candidate, not an independent proof. All accepted tasks must pass independent verification.
+                            var llmAccepted = acceptedForVerification.ToList();
 
                 List<VerificationResultDto>[] verifierResults;
                 if (llmAccepted.Any())
@@ -926,8 +927,9 @@ namespace TutorAiSystem.Controllers
                     });
 
                 // 5. ФИНАЛЬНЫЙ АРБИТР (Сценарии A–E: автоматический проход 3/3 и 2/2, судья — только при спорах 2/1)
-                var casPreApprovedTasks = acceptedForVerification.Where(x => casSolvers.ContainsKey(x.TaskId)).ToList();
-                var llmTasksToCheck = acceptedForVerification.Where(x => !casSolvers.ContainsKey(x.TaskId)).ToList();
+                // AngouriMath is a solver component, not an independent verifier or proof of completeness.
+                var casPreApprovedTasks = new List<SolutionJudgeResultDto>();
+                var llmTasksToCheck = acceptedForVerification.ToList();
 
                 var tasksNeedingArbitration = new List<SolutionJudgeResultDto>();
                 var autoApprovedLlmTasks = new List<SolutionJudgeResultDto>();
