@@ -28,6 +28,10 @@ namespace TutorAiSystem.Services
                    quadratic.Answer.Contains("2") && quadratic.Answer.Contains("3"),
                 "Exact quadratic solver must solve x^2-5*x+6=0.", failures);
 
+            var latexWrapped = ExactPolynomialEquationSolver.Solve(@"\\(x^{2}-5x+6=0\\)");
+            Assert(latexWrapped.Status == PolynomialSolveStatus.Solved,
+                "Inline LaTeX delimiters and braced exponents must be parsed.", failures);
+
             var noRoots = ExactPolynomialEquationSolver.Solve("x^2+1=0");
             Assert(noRoots.Status == PolynomialSolveStatus.NoRealRoots,
                 "Negative discriminant must produce an explicit no-real-roots outcome.", failures);
