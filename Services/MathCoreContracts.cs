@@ -2,10 +2,6 @@ using System;
 
 namespace TutorAiSystem.Services
 {
-    /// <summary>
-    /// Explicit outcomes for the migration from the legacy CAS facade to the verified math core.
-    /// A solver response is never treated as proof by itself.
-    /// </summary>
     public enum MathCoreStatus
     {
         RejectedInput,
@@ -33,10 +29,9 @@ namespace TutorAiSystem.Services
         public string Solution { get; set; }
         public StructuredSolution StructuredSolution { get; set; }
         public string Diagnostic { get; set; }
+        public int PolynomialDegree { get; set; } = -1;
+        public string Variable { get; set; }
 
-        /// <summary>
-        /// Only independently verified results may enter the teacher-facing task pool.
-        /// </summary>
         public bool IsPublishable
         {
             get
