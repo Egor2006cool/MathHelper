@@ -18,9 +18,12 @@ namespace TutorAiSystem.Services
             AssertSolved("3x+2=x+8", 1, "variable terms on both sides", failures);
             AssertSolved(@"\frac{1}{2}x-\frac{3}{4}=0", 1, "LaTeX rational coefficients", failures);
             AssertSolved("0,5x+1,5=0", 1, "decimal rational coefficients", failures);
+            AssertSolved("Решите уравнение $2×x+4=0$.", 1, "Unicode multiplication sign", failures);
+            AssertSolved("Решите уравнение $x÷2+1=0$.", 1, "Unicode division sign", failures);
             AssertSolved("y/3+2=0", 1, "non-x single variable", failures);
 
             AssertSolved("x^2-5x+6=0", 2, "quadratic with two rational roots", failures);
+            AssertSolved("Решите уравнение $x²-5x+6=0$.", 2, "Unicode squared exponent", failures);
             AssertSolved("x^2+2x+3=x+1", 2, "quadratic with variables on both sides", failures);
             AssertSolved("2x^2-3x-2=0", 2, "non-monic quadratic", failures);
             AssertSolved(@"\frac{1}{2}x^2-\frac{5}{2}x+3=0", 2, "quadratic rational coefficients", failures);
