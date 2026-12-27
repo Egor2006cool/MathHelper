@@ -19,6 +19,22 @@ namespace TutorAiSystem.Services
                 VerificationStatus = MathVerificationStatus.NotRun
             };
 
+            // First route: our own bounded exact solver. It does not call AngouriMath or an AI model.
+            // Only supported linear/quadratic polynomial equations are accepted here.
+            var exact = ExactPolynomialEquationSolver.Solve(question);
+            if (exact.Status == PolynomialSolveStatus.Solved ||
+                exact.Status == PolynomialSolveStatus.NoRealRoots ||
+                exact.Status == PolynomialSolveStatus.Identity)
+            {
+                result.Status = MathCoreStatus.Verified;
+                result.VerificationStatus = MathVerificationStatus.Passed;
+                result.Answer = exact.Answer;
+                result.Solution = exact.Solution;
+                result.StructuredSolution = exact.StructuredSolution;
+                result.Diagnostic = exact.Diagnostic;
+                return result;
+            }
+
             var intake = MathTaskIntakeGuard.Inspect(question);
             if (!intake.IsAccepted)
             {
@@ -37,7 +53,7 @@ namespace TutorAiSystem.Services
             if (!CasEngineService.TrySolveTaskText(question, out answer, out solution, out structured))
             {
                 result.Status = MathCoreStatus.SolverFailed;
-                result.Diagnostic = "Текущий решатель не смог получить кандидат ответа. Это не означает, что задача не имеет решения.";
+                result.Diagnostic = exact.Status == PolynomialSolveStatus.Unsupported ? exact.Diagnostic : "Текущий решатель не смог получить кандидат ответа. Это не означает, что задача не имеет решения.";
                 return result;
             }
 
