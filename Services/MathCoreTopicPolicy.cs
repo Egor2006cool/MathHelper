@@ -30,6 +30,11 @@ namespace TutorAiSystem.Services
             return EqualsId(topicId, QuadraticEquations);
         }
 
+        public static bool RequiresBrackets(string topicId)
+        {
+            return EqualsId(topicId, LinearEquationsWithBrackets);
+        }
+
         public static bool MatchesTopic(string topicId, MathCoreResult result)
         {
             if (result == null || !result.IsPublishable) return false;
@@ -73,6 +78,11 @@ namespace TutorAiSystem.Services
 
         public static bool MatchesDifficulty(string question, string difficulty)
         {
+            return MatchesDifficulty(null, question, difficulty);
+        }
+
+        public static bool MatchesDifficulty(string topicId, string question, string difficulty)
+        {
             string level = (difficulty ?? "").Trim().ToLowerInvariant();
             if (level.Length == 0) return true;
 
@@ -92,7 +102,10 @@ namespace TutorAiSystem.Services
                 System.Text.RegularExpressions.Regex.IsMatch(leftSide, @"[A-Za-z]") &&
                 System.Text.RegularExpressions.Regex.IsMatch(rightSide, @"[A-Za-z]");
 
-            int complexityFeatures = (hasBrackets ? 1 : 0) +
+            bool bracketsRequiredByTopic = RequiresBrackets(topicId);
+            if (bracketsRequiredByTopic && !hasBrackets) return false;
+
+            int complexityFeatures = (hasBrackets && !bracketsRequiredByTopic ? 1 : 0) +
                                      (hasFraction ? 1 : 0) +
                                      (hasDecimal ? 1 : 0) +
                                      (variableOnBothSides ? 1 : 0);
@@ -110,7 +123,7 @@ namespace TutorAiSystem.Services
         public static bool MatchesTask(string topicId, string question, string difficulty, MathCoreResult result)
         {
             return MatchesQuestion(topicId, question, result) &&
-                   MatchesDifficulty(question, difficulty);
+                   MatchesDifficulty(topicId, question, difficulty);
         }
 
         private static bool EqualsId(string left, string right)
