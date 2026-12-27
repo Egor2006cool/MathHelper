@@ -84,9 +84,13 @@ namespace TutorAiSystem.Services
             bool hasDecimal = System.Text.RegularExpressions.Regex.IsMatch(q, @"\d[.,]\d");
 
             int relation = q.IndexOf('=');
+            string leftSide = relation > 0 ? q.Substring(0, relation) : "";
+            string rightSide = relation >= 0 && relation < q.Length - 1 ? q.Substring(relation + 1) : "";
+            leftSide = System.Text.RegularExpressions.Regex.Replace(leftSide, @"\\[A-Za-z]+", "");
+            rightSide = System.Text.RegularExpressions.Regex.Replace(rightSide, @"\\[A-Za-z]+", "");
             bool variableOnBothSides = relation > 0 && relation < q.Length - 1 &&
-                System.Text.RegularExpressions.Regex.IsMatch(q.Substring(0, relation), @"[A-Za-z]") &&
-                System.Text.RegularExpressions.Regex.IsMatch(q.Substring(relation + 1), @"[A-Za-z]");
+                System.Text.RegularExpressions.Regex.IsMatch(leftSide, @"[A-Za-z]") &&
+                System.Text.RegularExpressions.Regex.IsMatch(rightSide, @"[A-Za-z]");
 
             int complexityFeatures = (hasBrackets ? 1 : 0) +
                                      (hasFraction ? 1 : 0) +
