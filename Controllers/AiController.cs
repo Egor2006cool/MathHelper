@@ -905,17 +905,7 @@ namespace TutorAiSystem.Controllers
                     verifierResults = new List<VerificationResultDto>[0];
                 }
 
-                if (casAccepted.Any())
-                {
-                    var casAuth = casAccepted.Select(x => new VerificationResultDto
-                    {
-                        TaskId = x.TaskId,
-                        IsValid = true,
-                        VerifierId = "CAS-SymbolicEngine"
-                    }).ToList();
-                    verifierResults = verifierResults.Concat(new[] { casAuth }).ToArray();
-                }
-
+                // Synthetic CAS votes are intentionally forbidden; only independent verifier responses count.
                 var verifierVotesByTask = verifierResults
                     .SelectMany(x => x ?? new List<VerificationResultDto>())
                     .Where(x => x != null && !string.IsNullOrWhiteSpace(x.TaskId))
