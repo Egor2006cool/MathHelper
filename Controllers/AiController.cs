@@ -1180,8 +1180,17 @@ namespace TutorAiSystem.Controllers
 
                                 if (IsCasApplicableTopic(plan.TopicId))
                                 {
-                                    if (CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAnswer, out _))
+                                    // Prefer our own exact solver for supported polynomial equations.
+                                    var mathCore = MathCorePipeline.ProcessCandidate(model.QuestionLatex);
+                                    if (mathCore.IsPublishable)
                                     {
+                                        model.AnswerLatex = mathCore.Answer;
+                                        model.SolutionLatex = mathCore.Solution;
+                                        model.StructuredSolution = mathCore.StructuredSolution;
+                                    }
+                                    else if (CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAnswer, out _))
+                                    {
+                                        // Legacy cross-check remains only for task families not yet migrated.
                                         mathPassed = !string.IsNullOrWhiteSpace(casAnswer) &&
                                                      MathAnswerComparer.AreEquivalent(model.AnswerLatex, casAnswer);
                                     }
