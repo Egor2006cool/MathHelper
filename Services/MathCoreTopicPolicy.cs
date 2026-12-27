@@ -71,6 +71,44 @@ namespace TutorAiSystem.Services
             return IsSupportedQuestionForm(question) && MatchesTopic(topicId, result);
         }
 
+        public static bool MatchesDifficulty(string question, string difficulty)
+        {
+            string level = (difficulty ?? "").Trim().ToLowerInvariant();
+            if (level.Length == 0) return true;
+
+            string q = question ?? "";
+            bool hasBrackets = q.Contains("(") || q.Contains(")") ||
+                               q.Contains(@"\left") || q.Contains(@"\right");
+            bool hasFraction = q.Contains(@"\frac") || q.Contains(@"\dfrac") ||
+                               System.Text.RegularExpressions.Regex.IsMatch(q, @"\d\s*/\s*\d");
+            bool hasDecimal = System.Text.RegularExpressions.Regex.IsMatch(q, @"\d[.,]\d");
+
+            int relation = q.IndexOf('=');
+            bool variableOnBothSides = relation > 0 && relation < q.Length - 1 &&
+                System.Text.RegularExpressions.Regex.IsMatch(q.Substring(0, relation), @"[A-Za-z]") &&
+                System.Text.RegularExpressions.Regex.IsMatch(q.Substring(relation + 1), @"[A-Za-z]");
+
+            int complexityFeatures = (hasBrackets ? 1 : 0) +
+                                     (hasFraction ? 1 : 0) +
+                                     (hasDecimal ? 1 : 0) +
+                                     (variableOnBothSides ? 1 : 0);
+
+            if (level.Contains("баз") || level.Contains("easy"))
+                return complexityFeatures == 0;
+            if (level.Contains("сред") || level.Contains("medium"))
+                return complexityFeatures >= 1;
+            if (level.Contains("слож") || level.Contains("hard"))
+                return complexityFeatures >= 2;
+
+            return true;
+        }
+
+        public static bool MatchesTask(string topicId, string question, string difficulty, MathCoreResult result)
+        {
+            return MatchesQuestion(topicId, question, result) &&
+                   MatchesDifficulty(question, difficulty);
+        }
+
         private static bool EqualsId(string left, string right)
         {
             return string.Equals((left ?? "").Trim(), right, StringComparison.OrdinalIgnoreCase);
