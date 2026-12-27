@@ -78,6 +78,12 @@ namespace TutorAiSystem.Services
                     }
                 }
 
+                // Защитный шлюз: неоднозначные условия не должны решаться выбором
+                // первого попавшегося знака равенства/сравнения.
+                var intake = MathTaskIntakeGuard.Inspect(taskQuestion);
+                if (!intake.IsAccepted)
+                    return false;
+
                 // Извлекаем формулу и очищаем её от LaTeX
                 string rawMath = ExtractMathFromText(taskQuestion, out bool isInequality, out bool isEquation);
                 if (string.IsNullOrWhiteSpace(rawMath))
