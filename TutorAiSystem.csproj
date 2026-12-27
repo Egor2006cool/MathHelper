@@ -199,6 +199,7 @@
     <Compile Include="Services\MathTaskIntakeGuard.cs" />
     <Compile Include="Services\MathCoreContracts.cs" />
     <Compile Include="Services\MathCorePipeline.cs" />
+    <Compile Include="Services\ExactPolynomialEquationSolver.cs" />
     <Compile Include="MathCorePipelineRegressionTest.cs" />
     <Compile Include="MathTaskIntakeGuardRegressionTest.cs" />
     <Compile Include="ClassificationService.cs" />
