@@ -55,7 +55,7 @@ namespace TutorAiSystem.Services
             foreach (string marker in excluded)
                 if (q.Contains(marker)) return false;
 
-            if (q.Contains("решите") || q.Contains("решить") ||
+            if (q.Contains("решите уравнение") || q.Contains("решить уравнение") ||
                 q.Contains("найдите корни") || q.Contains("решение уравнения"))
                 return true;
 
