@@ -610,9 +610,24 @@ namespace TutorAiSystem.Controllers
                             // Кросс-валидация через CAS
                             bool casMatch = true;
                             string casOutput = null;
+                            bool isStrictEquationTopic = MathCoreTopicPolicy.IsStrictEquationTopic(topic.Id);
                             bool isCasTopic = IsCasApplicableTopic(topic.Id);
 
-                            if (nonNull && isCasTopic && CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAns, out _))
+                            if (nonNull && isStrictEquationTopic)
+                            {
+                                var exact = MathCorePipeline.ProcessExactEquation(model.QuestionLatex);
+                                if (IsExactEquationTask(topic.Id, model.QuestionLatex, exact))
+                                {
+                                    casOutput = exact.Answer;
+                                    casMatch = MathAnswerComparer.AreEquivalent(model.AnswerLatex, exact.Answer);
+                                }
+                                else
+                                {
+                                    casMatch = false;
+                                }
+                                if (!casMatch) topicAllCasPassed = false;
+                            }
+                            else if (nonNull && isCasTopic && CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAns, out _))
                             {
                                 casOutput = casAns;
                                 casMatch = MathAnswerComparer.AreEquivalent(model.AnswerLatex, casAns);
