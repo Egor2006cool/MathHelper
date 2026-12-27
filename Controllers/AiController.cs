@@ -832,10 +832,32 @@ namespace TutorAiSystem.Controllers
                     }
                 }
 
+                var exactEquationCandidates = candidates
+                    .Where(c => MathCoreTopicPolicy.IsStrictEquationTopic(c.TopicId))
+                    .ToList();
+                var exactEquationResults = new Dictionary<string, MathCoreResult>();
+
+                foreach (var cand in exactEquationCandidates)
+                {
+                    var exact = MathCorePipeline.ProcessExactEquation(cand.Question);
+                    if (!IsExactEquationTask(cand.TopicId, cand.Question, exact) ||
+                        !LatexSanitizer.IsValid(cand.Question))
+                        continue;
+
+                    exact.StructuredSolution.Difficulty = cand.Difficulty;
+                    if (SolutionValidator.Validate(cand.Question, exact.StructuredSolution, exact.Answer).IsValid)
+                        exactEquationResults[cand.TaskId] = exact;
+                }
+
+                // Migrated topics never enter the legacy CAS/LLM solver and verifier chain.
+                var legacyCandidates = candidates
+                    .Where(c => !MathCoreTopicPolicy.IsStrictEquationTopic(c.TopicId))
+                    .ToList();
+
                 var casSolvers = new Dictionary<string, SolverResultDto>();
                 var remainingCandidates = new List<TaskCandidateDto>();
 
-                foreach (var cand in candidates)
+                foreach (var cand in legacyCandidates)
                 {
                     if (CasEngineService.TrySolveTaskText(
                             cand.Question,
@@ -889,8 +911,8 @@ namespace TutorAiSystem.Controllers
                     ? await RunSolutionJudgesInChunksAsync(remainingCandidates, solverResults, request.StudentGrade)
                     : new List<SolutionJudgeResultDto>();
 
-                var solverConsensusByTask = BuildSolverConsensus(candidates, solverResults);
-                judgedSolutions = NormalizeJudgedSolutions(candidates, judgedSolutions, solverConsensusByTask);
+                var solverConsensusByTask = BuildSolverConsensus(legacyCandidates, solverResults);
+                judgedSolutions = NormalizeJudgedSolutions(legacyCandidates, judgedSolutions, solverConsensusByTask);
 
                 UpdateJobProgress(job, 85, "Проверка правильности решений...");
                 var acceptedForVerification = judgedSolutions.Where(x => x.Accepted).ToList();
@@ -988,9 +1010,28 @@ namespace TutorAiSystem.Controllers
                     .ToDictionary(g => g.Key, g => g.First().IsApproved, StringComparer.OrdinalIgnoreCase);
 
                 var finalTasks = new List<FinalTaskDto>();
-                int unverifiedCount = 0;
+                int unverifiedCount = exactEquationCandidates.Count(c => !exactEquationResults.ContainsKey(c.TaskId));
 
-                foreach (var cand in candidates)
+                foreach (var cand in exactEquationCandidates)
+                {
+                    if (!exactEquationResults.TryGetValue(cand.TaskId, out var exact))
+                        continue;
+
+                    finalTasks.Add(new FinalTaskDto
+                    {
+                        TaskId = cand.TaskId,
+                        Question = LatexSanitizer.Sanitize(cand.Question),
+                        Solution = LatexSanitizer.SanitizeSolution(exact.Solution),
+                        Answer = LatexSanitizer.SanitizeAnswer(exact.Answer),
+                        Topic = cand.Topic,
+                        TopicId = cand.TopicId,
+                        Difficulty = cand.Difficulty,
+                        Grade = effectiveGrade,
+                        StructuredSolution = exact.StructuredSolution
+                    });
+                }
+
+                foreach (var cand in legacyCandidates)
                 {
                     var judged = acceptedForVerification.FirstOrDefault(j => j.TaskId == cand.TaskId);
                     bool isApproved = currentFinalApprovedMap.TryGetValue(cand.TaskId, out bool ok) && ok;
