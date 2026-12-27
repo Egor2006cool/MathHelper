@@ -3,8 +3,8 @@ using System;
 namespace TutorAiSystem.Services
 {
     /// <summary>
-    /// The first migrated curriculum family: one-variable linear and quadratic equations.
-    /// Topic IDs are explicit so unrelated equation-like topics cannot silently enter this route.
+    /// Explicit allow-list for the first migrated curriculum family:
+    /// one-variable linear and quadratic equations.
     /// </summary>
     public static class MathCoreTopicPolicy
     {
@@ -36,6 +36,32 @@ namespace TutorAiSystem.Services
             if (IsLinearTopic(topicId)) return result.PolynomialDegree == 1;
             if (IsQuadraticTopic(topicId)) return result.PolynomialDegree == 2;
             return false;
+        }
+
+        /// <summary>
+        /// Prevents a root-solving engine from silently answering a different
+        /// quadratic task, such as a Vieta expression or a word problem.
+        /// </summary>
+        public static bool IsSupportedQuestionForm(string question)
+        {
+            string q = (question ?? "").ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(q)) return false;
+
+            string[] excluded =
+            {
+                "найдите значение", "значение выражения", "выражени", "пусть ",
+                "сумму корней", "произведение корней", "параметр", "текстов"
+            };
+            foreach (string marker in excluded)
+                if (q.Contains(marker)) return false;
+
+            return q.Contains("решите") || q.Contains("решить") ||
+                   q.Contains("найдите корни") || q.Contains("решение уравнения");
+        }
+
+        public static bool MatchesQuestion(string topicId, string question, MathCoreResult result)
+        {
+            return IsSupportedQuestionForm(question) && MatchesTopic(topicId, result);
         }
 
         private static bool EqualsId(string left, string right)
