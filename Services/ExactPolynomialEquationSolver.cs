@@ -124,6 +124,7 @@ namespace TutorAiSystem.Services
         private static string Normalize(string q)
         {
             string s = q.Replace("−", "-").Replace("–", "-").Replace("×", "*").Replace("·", "*");
+            s = s.Replace(@"\(", "").Replace(@"\)", "").Replace(@"\[", "").Replace(@"\]", "");
             s = Regex.Replace(s, @"\\(?:left|right|displaystyle|,|;|!|quad|qquad)", "");
             s = s.Replace("$", "").Replace("{", "(").Replace("}", ")").Replace(" ", "").Replace(":", "").Replace(";", "");
             s = Regex.Replace(s, @"\^\((\d+)\)", "^$1");
