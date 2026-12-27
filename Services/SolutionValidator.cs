@@ -69,7 +69,7 @@ namespace TutorAiSystem.Services
             }
 
             string qLower = (questionLatex ?? "").ToLowerInvariant();
-            if (qLower.Contains("виет") && !solution.MethodName.ToLowerInvariant().Contains("виет"))
+            if (qLower.Contains("виет") && !(solution.MethodName ?? string.Empty).ToLowerInvariant().Contains("виет"))
             {
                 result.IsValid = false;
                 result.Issues.Add("Условие требует теоремы Виета, но метод решения другой.");
