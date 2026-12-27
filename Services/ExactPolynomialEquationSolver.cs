@@ -235,7 +235,7 @@ namespace TutorAiSystem.Services
                 while(y<x) { x=y; y=(x+n/x)>>1; }
                 return x;
             }
-            public string ToString() { return D.IsOne ? N.ToString() : N.ToString()+"/"+D.ToString(); }
+            public override string ToString() { return D.IsOne ? N.ToString() : N.ToString()+"/"+D.ToString(); }
             public string ToLatex() { return D.IsOne ? N.ToString() : "\\frac{"+N+"}{"+D+"}"; }
         }
     }
