@@ -218,7 +218,7 @@ namespace TutorAiSystem.Services
                                   .Replace(@"\(", "").Replace(@"\)", "")
                                   .Replace(@"\[", "").Replace(@"\]", "");
 
-            if (Regex.IsMatch(text, @"(?:<=|>=|<|>|≠|\\leq?|\\geq?|\\neq)"))
+            if (Regex.IsMatch(text, @"(?:<=|>=|!=|<>|<|>|≠|\\leq?|\\geq?|\\neq|\\ne)"))
                 throw new NotSupportedException("Это неравенство или другое отношение; поддерживаются только уравнения.");
 
             if (text.IndexOf('=') != text.LastIndexOf('=') || text.IndexOf('=') < 0)
