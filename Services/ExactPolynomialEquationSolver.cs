@@ -110,6 +110,7 @@ namespace TutorAiSystem.Services
             string s = q.Replace("−", "-").Replace("–", "-").Replace("×", "*").Replace("·", "*");
             s = Regex.Replace(s, @"\\(?:left|right|displaystyle|,|;|!|quad|qquad)", "");
             s = s.Replace("$", "").Replace("{", "(").Replace("}", ")").Replace(" ", "");
+            s = Regex.Replace(s, @"\^\((\d+)\)", "^$1");
             s = Regex.Replace(s, @"(?i)^(решите|найдите|решить|уравнение|решитеуравнение)+", "");
             s = s.Replace(@"\cdot", "*").Replace(@"\times", "*");
             if (s.Contains(@"\frac") || s.Contains(@"\sqrt") || s.Contains(@"\begin"))
