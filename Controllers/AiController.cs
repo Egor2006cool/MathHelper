@@ -370,9 +370,11 @@ namespace TutorAiSystem.Controllers
                    t.Contains("log-calc") || t.Contains("proportions") || t.Contains("rational-ops");
         }
 
-        private static bool IsExactEquationTask(string topicId, string question, MathCoreResult result)
+        private static bool IsExactEquationTask(string topicId, string question, MathCoreResult result, string difficulty = null)
         {
-            return MathCoreTopicPolicy.MatchesQuestion(topicId, question, result);
+            return difficulty == null
+                ? MathCoreTopicPolicy.MatchesQuestion(topicId, question, result)
+                : MathCoreTopicPolicy.MatchesTask(topicId, question, difficulty, result);
         }
 
         private static bool ValidateSemanticContract(TopicMeta topic, GeneratedMathModel model, out List<string> issues)
@@ -1413,7 +1415,7 @@ namespace TutorAiSystem.Controllers
                             continue;
 
                         var exactCore = MathCorePipeline.ProcessExactEquation(cand.Question);
-                        if (!IsExactEquationTask(cand.TopicId, cand.Question, exactCore))
+                        if (!IsExactEquationTask(cand.TopicId, cand.Question, exactCore, cand.Difficulty))
                             continue;
                         if (!LatexSanitizer.IsValid(cand.Question))
                             continue;
@@ -2108,10 +2110,10 @@ namespace TutorAiSystem.Controllers
                     ? "Степень после раскрытия скобок должна быть ровно 1; коэффициент при x не равен нулю."
                     : "Степень после раскрытия скобок должна быть ровно 2; коэффициент при x^2 не равен нулю.";
                 string levelRule = plan.Difficulty == "Базовый"
-                    ? "простые целые коэффициенты и одно-два преобразования"
+                    ? "только простые целые коэффициенты, без скобок, дробей, десятичных чисел и переменной в обеих частях"
                     : plan.Difficulty == "Сложный"
-                        ? "рациональные коэффициенты, скобки и переменная в обеих частях"
-                        : "скобки, целые и рациональные коэффициенты средней сложности";
+                        ? "обязательно сочетай минимум два признака: рациональные коэффициенты, скобки, десятичные коэффициенты или переменную в обеих частях"
+                        : "обязательно используй минимум один признак: скобки, рациональные/десятичные коэффициенты или переменную в обеих частях";
 
                 userPrompt = $@"Составь ровно {plan.Count} новых задач для темы ""{plan.SubTopic}"".
 Класс: {plan.StudentGrade}. Уровень: {plan.Difficulty}; {levelRule}.
