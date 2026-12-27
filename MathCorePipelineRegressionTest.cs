@@ -83,6 +83,14 @@ namespace TutorAiSystem.Services
             Assert(MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.BasicLinearEquations, linearTopic) &&
                    MathCoreTopicPolicy.MatchesTopic(MathCoreTopicPolicy.LinearEquationsWithBrackets, linearTopic),
                 "The migrated exact solver must cover the foundational linear-equation catalog entries.", failures);
+            Assert(MathCoreTopicPolicy.MatchesDifficulty("Решите уравнение $2x-6=0$.", "Базовый"),
+                "Basic difficulty must accept a simple integer equation.", failures);
+            Assert(MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\frac{1}{2}x+3=0$.", "Средний"),
+                "Medium difficulty must accept a rational-coefficient equation.", failures);
+            Assert(MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\frac{1}{2}(x+3)=x-1$.", "Сложный"),
+                "Hard difficulty must require and accept multiple structural features.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesDifficulty("Решите уравнение $2x-6=0$.", "Сложный"),
+                "A simple equation must not pass the hard-difficulty gate.", failures);
 
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
             Assert(!ambiguous.IsPublishable,
