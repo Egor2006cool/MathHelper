@@ -14,6 +14,7 @@ namespace TutorAiSystem.Services
 
             AssertSolved("Решите уравнение $2x-6=0$.", 1, "linear integer coefficients", failures);
             AssertSolved("2(x-3)=0", 1, "linear brackets and implicit multiplication", failures);
+            AssertSolved(@"\left(2x+4\right)=0", 1, "LaTeX left-right delimiters", failures);
             AssertSolved("3x+2=x+8", 1, "variable terms on both sides", failures);
             AssertSolved(@"\frac{1}{2}x-\frac{3}{4}=0", 1, "LaTeX rational coefficients", failures);
             AssertSolved("0,5x+1,5=0", 1, "decimal rational coefficients", failures);
