@@ -1320,19 +1320,35 @@ namespace TutorAiSystem.Controllers
 
                         foreach (var cand in candidates)
                         {
-                            if (CasEngineService.TrySolveTaskText(
+                            // The exact in-house solver has priority over every model-supplied answer.
+                            var exactCore = MathCorePipeline.ProcessCandidate(cand.Question);
+                            if (exactCore.IsPublishable)
+                            {
+                                casSolvers[cand.TaskId] = new SolverResultDto
+                                {
+                                    TaskId = cand.TaskId,
+                                    Question = cand.Question,
+                                    Answer = exactCore.Answer,
+                                    Solution = exactCore.Solution,
+                                    StructuredSolution = exactCore.StructuredSolution,
+                                    SolverId = "EXACT-POLYNOMIAL-CORE"
+                                };
+                            }
+                            else if (CasEngineService.TrySolveTaskText(
                                     cand.Question,
                                     out string casAnswer,
                                     out string casSolution,
                                     out var casStructuredSol))
                             {
+                                // Legacy CAS is a candidate source only; it is not an approval vote.
                                 casSolvers[cand.TaskId] = new SolverResultDto
                                 {
                                     TaskId = cand.TaskId,
                                     Question = cand.Question,
                                     Answer = casAnswer,
                                     Solution = casSolution,
-                                    StructuredSolution = casStructuredSol
+                                    StructuredSolution = casStructuredSol,
+                                    SolverId = "ANGOURIMATH-CANDIDATE"
                                 };
                             }
                             else
