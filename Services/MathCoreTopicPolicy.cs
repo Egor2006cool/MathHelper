@@ -55,8 +55,14 @@ namespace TutorAiSystem.Services
             foreach (string marker in excluded)
                 if (q.Contains(marker)) return false;
 
-            return q.Contains("решите") || q.Contains("решить") ||
-                   q.Contains("найдите корни") || q.Contains("решение уравнения");
+            if (q.Contains("решите") || q.Contains("решить") ||
+                q.Contains("найдите корни") || q.Contains("решение уравнения"))
+                return true;
+
+            // Imported tasks may contain only a mathematical equation, without prose.
+            string mathOnly = System.Text.RegularExpressions.Regex.Replace(q, @"\\[A-Za-z]+", " ");
+            return !System.Text.RegularExpressions.Regex.IsMatch(mathOnly, @"[А-Яа-яЁё]") &&
+                   mathOnly.Contains("=");
         }
 
         public static bool MatchesQuestion(string topicId, string question, MathCoreResult result)
