@@ -35,7 +35,7 @@ namespace TutorAiSystem.Services
                 string equation = ExtractEquation(question);
                 equation = ExpandLatexFractions(equation);
                 equation = equation.Replace(@"\cdot", "*").Replace(@"\times", "*")
-                                   .Replace("×", "*").Replace("·", "*");
+                                   .Replace("×", "*").Replace("·", "*").Replace("÷", "/");
                 equation = Regex.Replace(equation, @"\\(?:left|right|displaystyle|,|;|!|quad|qquad)", "");
                 equation = equation.Replace("{", "(").Replace("}", ")");
                 equation = Regex.Replace(equation, @"\^\s*\(\s*(\d+)\s*\)", "^$1");
@@ -215,6 +215,11 @@ namespace TutorAiSystem.Services
         {
             string text = question.Replace("−", "-").Replace("–", "-")
                                   .Replace("＝", "=").Replace("$", "")
+                                  .Replace("²", "^2").Replace("³", "^3")
+                                  .Replace("⁴", "^4").Replace("⁵", "^5")
+                                  .Replace("⁶", "^6").Replace("⁷", "^7")
+                                  .Replace("⁸", "^8").Replace("⁹", "^9")
+                                  .Replace("⁰", "^0").Replace("¹", "^1")
                                   .Replace(@"\(", "").Replace(@"\)", "")
                                   .Replace(@"\[", "").Replace(@"\]", "");
 
@@ -241,7 +246,7 @@ namespace TutorAiSystem.Services
         private static bool IsExpressionCharacter(char c)
         {
             return char.IsWhiteSpace(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                   char.IsDigit(c) || "+-*/^().,{}\\".IndexOf(c) >= 0;
+                   char.IsDigit(c) || "+-*/^().,{}\\×·÷⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁻⁺".IndexOf(c) >= 0;
         }
 
         private static string ExpandLatexFractions(string text)
