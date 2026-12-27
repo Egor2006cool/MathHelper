@@ -91,6 +91,13 @@ namespace TutorAiSystem.Services
                 "Hard difficulty must require and accept multiple structural features.", failures);
             Assert(!MathCoreTopicPolicy.MatchesDifficulty("Решите уравнение $2x-6=0$.", "Сложный"),
                 "A simple equation must not pass the hard-difficulty gate.", failures);
+            var bracketLinear = MathCorePipeline.ProcessExactEquation("2(x-3)=0");
+            Assert(MathCoreTopicPolicy.MatchesTask(MathCoreTopicPolicy.LinearEquationsWithBrackets,
+                    "Решите уравнение $2(x-3)=0$.", "Базовый", bracketLinear),
+                "The bracket-focused linear topic must allow a basic equation with a simple bracket pair.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesTask(MathCoreTopicPolicy.LinearEquationsWithBrackets,
+                    "Решите уравнение $2x-6=0$.", "Базовый", linearTopic),
+                "The bracket-focused topic must reject equations without brackets.", failures);
 
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
             Assert(!ambiguous.IsPublishable,
