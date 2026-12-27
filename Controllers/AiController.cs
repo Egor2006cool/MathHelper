@@ -1396,9 +1396,22 @@ namespace TutorAiSystem.Controllers
                     var strictEquationCandidates = candidates
                         .Where(c => MathCoreTopicPolicy.IsStrictEquationTopic(c.TopicId))
                         .ToList();
+                    var strictQuotaTargets = quotaPlans
+                        .GroupBy(p => BuildQuotaKey(p.TopicId, p.Difficulty), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Sum(p => p.Count), StringComparer.OrdinalIgnoreCase);
 
                     foreach (var cand in strictEquationCandidates)
                     {
+                        if (approvedTasks.Count >= totalRequested)
+                            break;
+
+                        string quotaKey = BuildQuotaKey(cand.TopicId, cand.Difficulty);
+                        int quotaTarget = strictQuotaTargets.TryGetValue(quotaKey, out int targetCount) ? targetCount : 0;
+                        int alreadyApprovedForQuota = approvedTasks.Count(t =>
+                            string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase));
+                        if (quotaTarget <= 0 || alreadyApprovedForQuota >= quotaTarget)
+                            continue;
+
                         var exactCore = MathCorePipeline.ProcessExactEquation(cand.Question);
                         if (!IsExactEquationTask(cand.TopicId, cand.Question, exactCore))
                             continue;
