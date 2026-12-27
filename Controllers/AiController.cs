@@ -2109,9 +2109,10 @@ namespace TutorAiSystem.Controllers
                 string degreeRule = MathCoreTopicPolicy.IsLinearTopic(plan.TopicId)
                     ? "Степень после раскрытия скобок должна быть ровно 1; коэффициент при x не равен нулю."
                     : "Степень после раскрытия скобок должна быть ровно 2; коэффициент при x^2 не равен нулю.";
-                string levelRule = plan.Difficulty == "Базовый"
+                string normalizedDifficulty = (plan.Difficulty ?? "").Trim().ToLowerInvariant();
+                string levelRule = normalizedDifficulty.Contains("баз") || normalizedDifficulty.Contains("easy")
                     ? "только простые целые коэффициенты, без скобок, дробей, десятичных чисел и переменной в обеих частях"
-                    : plan.Difficulty == "Сложный"
+                    : normalizedDifficulty.Contains("слож") || normalizedDifficulty.Contains("hard")
                         ? "обязательно сочетай минимум два признака: рациональные коэффициенты, скобки, десятичные коэффициенты или переменную в обеих частях"
                         : "обязательно используй минимум один признак: скобки, рациональные/десятичные коэффициенты или переменную в обеих частях";
 
