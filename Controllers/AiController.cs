@@ -370,6 +370,11 @@ namespace TutorAiSystem.Controllers
                    t.Contains("log-calc") || t.Contains("proportions") || t.Contains("rational-ops");
         }
 
+        private static bool IsExactEquationTask(string topicId, string question, MathCoreResult result)
+        {
+            return MathCoreTopicPolicy.MatchesQuestion(topicId, question, result);
+        }
+
         private static bool ValidateSemanticContract(TopicMeta topic, GeneratedMathModel model, out List<string> issues)
         {
             issues = new List<string>();
@@ -1148,7 +1153,10 @@ namespace TutorAiSystem.Controllers
 
                 foreach (var plan in basePlans)
                 {
-                    if (MathTemplateEngine.SupportsTopic(plan.TopicId))
+                    // Migrated equation topics deliberately bypass the deterministic template bank.
+                    // AI supplies only the condition; the exact core owns the answer and proof.
+                    if (!MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId) &&
+                        MathTemplateEngine.SupportsTopic(plan.TopicId))
                     {
                         int needed = plan.Count;
                         int attempts = 0;
@@ -1178,9 +1186,23 @@ namespace TutorAiSystem.Controllers
                             {
                                 bool mathPassed = true;
 
-                                if (IsCasApplicableTopic(plan.TopicId))
+                                if (MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId))
                                 {
-                                    // Prefer our own exact solver for supported polynomial equations.
+                                    var mathCore = MathCorePipeline.ProcessExactEquation(model.QuestionLatex);
+                                    if (IsExactEquationTask(plan.TopicId, model.QuestionLatex, mathCore))
+                                    {
+                                        model.AnswerLatex = mathCore.Answer;
+                                        model.SolutionLatex = mathCore.Solution;
+                                        model.StructuredSolution = mathCore.StructuredSolution;
+                                    }
+                                    else
+                                    {
+                                        // No CAS/LLM fallback is allowed for a migrated topic.
+                                        mathPassed = false;
+                                    }
+                                }
+                                else if (IsCasApplicableTopic(plan.TopicId))
+                                {
                                     var mathCore = MathCorePipeline.ProcessCandidate(model.QuestionLatex);
                                     if (mathCore.IsPublishable)
                                     {
@@ -1190,7 +1212,7 @@ namespace TutorAiSystem.Controllers
                                     }
                                     else if (CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAnswer, out _))
                                     {
-                                        // Legacy cross-check remains only for task families not yet migrated.
+                                        // Legacy cross-check remains only for topic families not yet migrated.
                                         mathPassed = !string.IsNullOrWhiteSpace(casAnswer) &&
                                                      MathAnswerComparer.AreEquivalent(model.AnswerLatex, casAnswer);
                                     }
@@ -1311,6 +1333,44 @@ namespace TutorAiSystem.Controllers
                     candidates = candidates
                         .Where(c => !studentHistorySet.Contains(NormalizeForComparison(c.Question)))
                         .Where(c => seenQuestions.Add(NormalizeForComparison(c.Question)))
+                        .ToList();
+
+                    // The model supplies conditions only. The exact core solves and verifies every
+                    // task in a migrated equation topic; unsupported candidates are discarded.
+                    var strictEquationCandidates = candidates
+                        .Where(c => MathCoreTopicPolicy.IsStrictEquationTopic(c.TopicId))
+                        .ToList();
+
+                    foreach (var cand in strictEquationCandidates)
+                    {
+                        var exactCore = MathCorePipeline.ProcessExactEquation(cand.Question);
+                        if (!IsExactEquationTask(cand.TopicId, cand.Question, exactCore))
+                            continue;
+                        if (!LatexSanitizer.IsValid(cand.Question))
+                            continue;
+
+                        exactCore.StructuredSolution.Difficulty = cand.Difficulty;
+                        var validation = SolutionValidator.Validate(
+                            cand.Question, exactCore.StructuredSolution, exactCore.Answer);
+                        if (!validation.IsValid)
+                            continue;
+
+                        approvedTasks.Add(new FinalTaskDto
+                        {
+                            TaskId = cand.TaskId,
+                            Question = LatexSanitizer.Sanitize(cand.Question),
+                            Solution = LatexSanitizer.SanitizeSolution(exactCore.Solution),
+                            Answer = LatexSanitizer.SanitizeAnswer(exactCore.Answer),
+                            Topic = cand.Topic,
+                            TopicId = cand.TopicId,
+                            Difficulty = cand.Difficulty,
+                            Grade = cand.Grade > 0 ? cand.Grade : targetGrade,
+                            StructuredSolution = exactCore.StructuredSolution
+                        });
+                    }
+
+                    candidates = candidates
+                        .Where(c => !MathCoreTopicPolicy.IsStrictEquationTopic(c.TopicId))
                         .ToList();
 
                     if (candidates.Any())
@@ -1930,8 +1990,9 @@ namespace TutorAiSystem.Controllers
         {
             if (plan == null || plan.Count <= 0) return new List<TaskCandidateDto>();
 
+            bool strictEquationTopic = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId);
             string templatesBlock = "";
-            if (plan.TemplateExamples != null && plan.TemplateExamples.Any())
+            if (!strictEquationTopic && plan.TemplateExamples != null && plan.TemplateExamples.Any())
             {
                 templatesBlock = "\nЭТАЛОННЫЕ ЗАДАЧИ ИЗ БАНКА:\n"
                     + string.Join("\n", plan.TemplateExamples.Take(6).Select((ex, idx) => $"[Образец {idx + 1}]: {ex}"))
@@ -1947,16 +2008,50 @@ namespace TutorAiSystem.Controllers
 Для знака умножения используй \cdot (например: $12 \cdot 5$), не используй \times.
 Каждая задача должна быть математически однозначной, соответствовать указанной теме и уровню.";
 
-            string specificCriteria = TaskBankService.GetCriteria(plan.TopicId, plan.Difficulty);
+            string specificCriteria = strictEquationTopic ? "" : TaskBankService.GetCriteria(plan.TopicId, plan.Difficulty);
             string criteriaBlock = !string.IsNullOrWhiteSpace(specificCriteria)
                 ? $"\nКРИТЕРИИ СЛОЖНОСТИ ДЛЯ ЭТОЙ ТЕМЫ ИЗ УЧЕБНИКА:\n{specificCriteria}\n"
                 : "";
+
+            if (strictEquationTopic)
+            {
+                systemPrompt = @"Ты создаёшь условия математических уравнений для ЦТ/ЦЭ.
+Ты не решаешь задачи и не предлагаешь ответы.
+Генерируй только одно уравнение с одной переменной x, строго указанной степени.
+Не используй системы, неравенства, параметры, текстовые задачи, дополнительные выражения по Виету,
+переменные в знаменателе, корни, логарифмы и тригонометрию.
+Ответом должен быть только русский текст условия с формулой в LaTeX.";
+            }
 
             string difficultyInstructions = plan.Difficulty == "Базовый"
                 ? "типовые примеры в 1-2 действия"
                 : (plan.Difficulty == "Сложный" ? "уровень части B ЦТ/ЦЭ с нестандартными шагами или ограничениями" : "стандартная программная задача средней сложности");
 
-            string userPrompt = $@"Составь ровно {plan.Count} новых задач.
+            string userPrompt;
+            if (strictEquationTopic)
+            {
+                string degreeRule = MathCoreTopicPolicy.IsLinearTopic(plan.TopicId)
+                    ? "Степень после раскрытия скобок должна быть ровно 1; коэффициент при x не равен нулю."
+                    : "Степень после раскрытия скобок должна быть ровно 2; коэффициент при x^2 не равен нулю.";
+                string levelRule = plan.Difficulty == "Базовый"
+                    ? "простые целые коэффициенты и одно-два преобразования"
+                    : plan.Difficulty == "Сложный"
+                        ? "рациональные коэффициенты, скобки и переменная в обеих частях"
+                        : "скобки, целые и рациональные коэффициенты средней сложности";
+
+                userPrompt = $@"Составь ровно {plan.Count} новых задач для темы ""{plan.SubTopic}"".
+Класс: {plan.StudentGrade}. Уровень: {plan.Difficulty}; {levelRule}.
+{degreeRule}
+Формат каждой задачи строго такой: ""Решите уравнение $...=0$."" Допускается только одна переменная x.
+Разрешены целые и конечные десятичные коэффициенты, дроби вида \frac{{a}}{{b}}, скобки, сложение, вычитание, умножение и деление на ненулевые числовые константы.
+Каждая задача должна иметь корректное математическое условие и однозначное множество действительных решений.
+Не используй формулы Виета для вычисления дополнительных выражений, текстовые задачи и вопросы, отличные от решения самого уравнения.
+Не добавляй решение, ответ, подсказки, нумерацию или пояснения.
+Верни СТРОГО JSON-массив строк ровно из {plan.Count} элементов. Каждая строка — отдельное условие на русском языке.";
+            }
+            else
+            {
+                userPrompt = $@"Составь ровно {plan.Count} новых задач.
 Тема: ""{plan.SubTopic}"".
 Уровень сложности: {plan.Difficulty} ({difficultyInstructions}).
 Класс: {plan.StudentGrade}.
@@ -1972,6 +2067,7 @@ ID генератора: {agentId}.
 6. Не используй Markdown-кодовые блоки.
 7. Верни СТРОГО JSON-массив строк.
 8. Количество строк должно быть ровно {plan.Count}.";
+            }
 
             string raw = await AiProviderService.CallModelAsync(
                 systemPrompt,
