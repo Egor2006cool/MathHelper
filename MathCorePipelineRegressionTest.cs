@@ -34,7 +34,7 @@ namespace TutorAiSystem.Services
 
             var radical = ExactPolynomialEquationSolver.Solve("x^2-2=0");
             Assert(radical.Status == PolynomialSolveStatus.Solved &&
-                   radical.Answer.Contains(@"\\sqrt{2}"),
+                   radical.Answer.Contains(@"\sqrt{2}"),
                 "Irrational quadratic roots must remain exact radicals, not decimal approximations.", failures);
 
             var integrated = MathCorePipeline.ProcessCandidate("x^2-5*x+6=0");
