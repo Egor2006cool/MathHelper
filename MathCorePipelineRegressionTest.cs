@@ -119,6 +119,15 @@ namespace TutorAiSystem.Services
                     "Решите уравнение $2x-6=0$.", "Базовый", linearTopic),
                 "The bracket-focused topic must reject equations without brackets.", failures);
 
+            Assert(
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x+4)=15$.") ==
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $8(x+9)=40$."),
+                "Numeric substitutions must retain the same structural fingerprint.", failures);
+            Assert(
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x+4)=15$.") !=
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x-4)=15$."),
+                "Different operator arrangements must have different structural fingerprints.", failures);
+
             foreach (string topicId in new[]
             {
                 MathCoreTopicPolicy.LinearEquationsWithBrackets,
