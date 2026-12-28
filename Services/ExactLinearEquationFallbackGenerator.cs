@@ -60,7 +60,7 @@ namespace TutorAiSystem.Services
 
             value = value.Replace(@"\left", "").Replace(@"\right", "");
             value = Regex.Replace(value, @"\\frac\s*\{[^{}]*\}\s*\{[^{}]*\}", "FRAC");
-            value = Regex.Replace(value, @"[-+]?\d+(?:[.,]\d+)?", "N");
+            value = Regex.Replace(value, @"\d+(?:[.,]\d+)?", "N");
             value = Regex.Replace(value, @"\s+", "");
             return value.Trim();
         }
