@@ -1346,11 +1346,13 @@ namespace TutorAiSystem.Controllers
                     return;
                 }
 
-                const int MAX_PIPELINE_ROUNDS = 3;
+                const int MAX_PIPELINE_ROUNDS = 8;
                 int currentRound = 1;
+                int roundsWithoutProgress = 0;
 
                 while (approvedTasks.Count < totalRequested && currentRound <= MAX_PIPELINE_ROUNDS)
                 {
+                    int approvedBeforeRound = approvedTasks.Count;
                     var currentApprovedCounts = approvedTasks
                         .GroupBy(t => BuildQuotaKey(t.TopicId, t.Difficulty), StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
@@ -1386,7 +1388,7 @@ namespace TutorAiSystem.Controllers
                     int roundRequested = roundPlans.Sum(p => p.Count);
 
                     var pool = await GenerateCandidatePoolAsync(roundPlans, targetGrade, roundRequested);
-                    var candidates = ApplyStructuralDiversityFilter(pool, roundRequested);
+                    var candidates = ApplyStructuralDiversityFilter(pool, roundPlans);
 
                     candidates = candidates
                         .Where(c => !studentHistorySet.Contains(NormalizeForComparison(c.Question)))
@@ -1704,6 +1706,14 @@ namespace TutorAiSystem.Controllers
                         }
                     }
 
+                    if (approvedTasks.Count == approvedBeforeRound)
+                        roundsWithoutProgress++;
+                    else
+                        roundsWithoutProgress = 0;
+
+                    if (roundsWithoutProgress >= 2)
+                        break;
+
                     currentRound++;
                 }
 
@@ -1746,19 +1756,52 @@ namespace TutorAiSystem.Controllers
                 }
                 else
                 {
-                    string quotaStatus = approvedTasks.Count >= totalRequested
-                        ? "Задания успешно сформированы."
-                        : $"Сформировано {approvedTasks.Count} заданий.";
+                    string quotaStatus;
+                    if (approvedTasks.Count >= totalRequested)
+                    {
+                        quotaStatus = "Задания успешно сформированы.";
+                    }
+                    else
+                    {
+                        var finalCounts = approvedTasks
+                            .GroupBy(t => BuildQuotaKey(t.TopicId, t.Difficulty), StringComparer.OrdinalIgnoreCase)
+                            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+                        var deficits = quotaPlans
+                            .Select(p =>
+                            {
+                                string key = BuildQuotaKey(p.TopicId, p.Difficulty);
+                                int have = finalCounts.TryGetValue(key, out int count) ? count : 0;
+                                int missing = Math.Max(0, p.Count - have);
+                                return missing > 0
+                                    ? p.SubTopic + " (" + p.Difficulty + "): не хватает " + missing
+                                    : null;
+                            })
+                            .Where(x => x != null)
+                            .ToList();
+
+                        quotaStatus = "НЕПОЛНЫЙ РЕЗУЛЬТАТ: сформировано " + approvedTasks.Count +
+                            " из " + totalRequested + " заданий. " +
+                            (deficits.Any() ? "Дефицит по квотам: " + string.Join("; ", deficits) + ". " : "") +
+                            "Работа не соответствует исходному заказу; недостающие задания не были подменены заданиями других тем или уровней.";
+                    }
 
                     finalResult = new GenerateTasksResponseDto
                     {
                         StudentId = studentId,
-                        Message = $"{quotaStatus} Готово к проверке преподавателем.",
+                        Message = quotaStatus + (approvedTasks.Count >= totalRequested
+                            ? " Готово к проверке преподавателем."
+                            : " Попробуйте повторить генерацию после устранения причин отказа."),
                         Tasks = approvedTasks
                     };
                 }
 
-                UpdateJobProgress(job, 100, "Завершено!", isCompleted: true, result: finalResult);
+                UpdateJobProgress(
+                    job,
+                    100,
+                    approvedTasks.Count >= totalRequested ? "Завершено!" : "Частичная генерация — заказ не выполнен",
+                    isCompleted: true,
+                    result: finalResult);
             }
             catch (Exception ex)
             {
@@ -2027,33 +2070,58 @@ namespace TutorAiSystem.Controllers
             return unique.Take(totalRequested * 2).ToList();
         }
 
-        private static List<TaskCandidateDto> ApplyStructuralDiversityFilter(List<TaskCandidateDto> candidates, int requestedCount)
+        private static List<TaskCandidateDto> ApplyStructuralDiversityFilter(
+            List<TaskCandidateDto> candidates,
+            List<SubTaskBatchPlan> plans)
         {
-            if (candidates == null || !candidates.Any()) return new List<TaskCandidateDto>();
+            if (candidates == null || !candidates.Any())
+                return new List<TaskCandidateDto>();
 
-            var grouped = candidates.GroupBy(c => BuildQuotaKey(c.TopicId, c.Difficulty));
+            var targets = (plans ?? new List<SubTaskBatchPlan>())
+                .Where(p => p != null && p.Count > 0)
+                .GroupBy(p => BuildQuotaKey(p.TopicId, p.Difficulty), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Count), StringComparer.OrdinalIgnoreCase);
+
             var approved = new List<TaskCandidateDto>();
 
-            foreach (var group in grouped)
+            foreach (var group in candidates
+                .Where(c => c != null)
+                .GroupBy(c => BuildQuotaKey(c.TopicId, c.Difficulty), StringComparer.OrdinalIgnoreCase))
             {
-                int quotaForGroup = Math.Max(1, requestedCount / Math.Max(1, grouped.Count()));
-                int maxSameStructure = Math.Max(1, (int)Math.Ceiling(quotaForGroup / 3.0));
+                int targetCount = targets.TryGetValue(group.Key, out int target) ? target : 0;
+                if (targetCount <= 0) continue;
 
+                // Prefer structural variety first, but do not let the diversity preference
+                // discard otherwise valid candidates needed to fill this exact quota.
+                int candidateLimit = targetCount + Math.Max(2, targetCount / 2);
+                int maxSameStructure = Math.Max(1, (int)Math.Ceiling(targetCount / 3.0));
                 var structureCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                var selectedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var groupApproved = new List<TaskCandidateDto>();
 
                 foreach (var task in group)
                 {
-                    string fp = BuildStructuralFingerprint(task.Question);
-                    int currentCount = structureCounts.TryGetValue(fp, out int cnt) ? cnt : 0;
+                    string fingerprint = BuildStructuralFingerprint(task.Question);
+                    int used = structureCounts.TryGetValue(fingerprint, out int count) ? count : 0;
+                    if (used >= maxSameStructure) continue;
 
-                    if (currentCount < maxSameStructure)
-                    {
-                        structureCounts[fp] = currentCount + 1;
+                    structureCounts[fingerprint] = used + 1;
+                    if (selectedIds.Add(task.TaskId ?? NormalizeForComparison(task.Question)))
                         groupApproved.Add(task);
-                    }
 
-                    if (groupApproved.Count >= quotaForGroup * 2) break;
+                    if (groupApproved.Count >= candidateLimit) break;
+                }
+
+                // Fill remaining capacity with unique conditions even when their
+                // structural fingerprint is already represented in the first pass.
+                if (groupApproved.Count < candidateLimit)
+                {
+                    foreach (var task in group)
+                    {
+                        if (selectedIds.Add(task.TaskId ?? NormalizeForComparison(task.Question)))
+                            groupApproved.Add(task);
+                        if (groupApproved.Count >= candidateLimit) break;
+                    }
                 }
 
                 approved.AddRange(groupApproved);
@@ -2881,15 +2949,18 @@ ID генератора: {agentId}.
             List<TaskCandidateDto> incoming)
         {
             var result = existing ?? new List<TaskCandidateDto>();
+
+            // Deduplicate exact conditions only. Structural fingerprints erase numeric
+            // values and collapse distinct valid equations into a single candidate.
             var seen = new HashSet<string>(
-                result.Select(x => BuildStructuralFingerprint(x?.Question)),
+                result.Select(x => NormalizeForComparison(x?.Question)),
                 StringComparer.OrdinalIgnoreCase
             );
 
             foreach (var candidate in incoming ?? new List<TaskCandidateDto>())
             {
                 if (candidate == null || !IsPlausibleTask(candidate.Question)) continue;
-                string key = BuildStructuralFingerprint(candidate.Question);
+                string key = NormalizeForComparison(candidate.Question);
                 if (seen.Add(key))
                 {
                     if (string.IsNullOrWhiteSpace(candidate.TaskId))
