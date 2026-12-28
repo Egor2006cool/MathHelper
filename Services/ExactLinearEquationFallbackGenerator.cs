@@ -13,7 +13,7 @@ namespace TutorAiSystem.Services
         public static IList<string> Generate(string topicId, string difficulty, int count, int seed)
         {
             var output = new List<string>();
-            var fingerprints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var fingerprintCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (!MathCoreTopicPolicy.IsLinearTopic(topicId) || count <= 0) return output;
 
             // Deterministic seed makes regression failures reproducible.
@@ -26,7 +26,7 @@ namespace TutorAiSystem.Services
 
             while (output.Count < count && attempts++ < count * 100)
             {
-                int family = (attempts - 1) % (hard ? 6 : medium ? 5 : 4);
+                int family = (attempts - 1) % (hard ? 6 : medium ? 5 : 5);
                 string equation = hard
                     ? BuildHardEquation(random, family)
                     : medium
@@ -35,11 +35,14 @@ namespace TutorAiSystem.Services
 
                 string question = "Решите уравнение $" + equation + "$.";
                 string fingerprint = GetStructuralFingerprint(question);
-                if (string.IsNullOrEmpty(fingerprint) || !fingerprints.Add(fingerprint)) continue;
+                if (string.IsNullOrEmpty(fingerprint)) continue;
+                int sameShape = fingerprintCounts.TryGetValue(fingerprint, out int used) ? used : 0;
+                if (sameShape >= 2) continue;
                 if (MathCoreTopicPolicy.MatchesDifficulty(topicId, question, difficulty))
+                {
                     output.Add(question);
-                else
-                    fingerprints.Remove(fingerprint);
+                    fingerprintCounts[fingerprint] = sameShape + 1;
+                }
             }
 
             return output;
@@ -77,7 +80,8 @@ namespace TutorAiSystem.Services
                     case 0: return a + "x" + Signed(b) + "=" + rhs;
                     case 1: return a + "x=" + (a * x);
                     case 2: return (a + 1) + "x" + Signed(b) + "=" + ((a + 1) * x + b);
-                    default: return "x" + Signed(p) + "=" + (x + p);
+                    case 3: return (a + 1) * x + "=" + ((a + 1) * x);
+                    default: return (a + 1) + "x=" + ((a + 1) * x);
                 }
             }
 
