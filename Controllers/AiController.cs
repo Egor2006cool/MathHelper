@@ -2153,8 +2153,9 @@ namespace TutorAiSystem.Controllers
 
                 // Prefer structural variety first, but do not let the diversity preference
                 // discard otherwise valid candidates needed to fill this exact quota.
-                int candidateLimit = targetCount + Math.Max(2, targetCount / 2);
-                int maxSameStructure = Math.Max(1, (int)Math.Ceiling(targetCount / 3.0));
+                int candidateLimit = targetCount * 2;
+                // Keep no more than roughly one quarter of a quota in the same equation shape.
+                int maxSameStructure = Math.Max(1, (int)Math.Ceiling(targetCount / 4.0));
                 var structureCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var selectedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var groupApproved = new List<TaskCandidateDto>();
@@ -2172,18 +2173,8 @@ namespace TutorAiSystem.Controllers
                     if (groupApproved.Count >= candidateLimit) break;
                 }
 
-                // Fill remaining capacity with unique conditions even when their
-                // structural fingerprint is already represented in the first pass.
-                if (groupApproved.Count < candidateLimit)
-                {
-                    foreach (var task in group)
-                    {
-                        if (selectedIds.Add(task.TaskId ?? NormalizeForComparison(task.Question)))
-                            groupApproved.Add(task);
-                        if (groupApproved.Count >= candidateLimit) break;
-                    }
-                }
-
+                // Do not refill with repeated structures: a thin but diverse pool is
+                // preferable to a quota filled by numeric copies of one template.
                 approved.AddRange(groupApproved);
             }
 
@@ -2251,9 +2242,25 @@ namespace TutorAiSystem.Controllers
                             ? "обязательно скобки и минимум один дополнительный признак: рациональные/десятичные коэффициенты или переменная в обеих частях"
                             : "обязательно используй минимум один признак: скобки, рациональные/десятичные коэффициенты или переменную в обеих частях");
 
-                userPrompt = $@"Составь ровно {plan.Count} новых задач для темы ""{plan.SubTopic}"".
+                string diversityRule = bracketsRequired
+                    ? @"ОБЯЗАТЕЛЬНОЕ РАЗНООБРАЗИЕ ФОРМ:
+- Используй разные формы: a(x+b)=c; a(x-b)=c; a(b-x)=c; a(x+b)+c=d;
+- для среднего уровня: a(x+b)=cx+d; a(x-b)=cx+d; a(x+b)=c(x+d); a(x+b)-c=dx+e;
+- для сложного уровня: дробные коэффициенты перед скобками, дробные коэффициенты при x, дробные свободные члены и разные расположения этих элементов.
+"
+                    : @"ОБЯЗАТЕЛЬНОЕ РАЗНООБРАЗИЕ ФОРМ:
+- Используй формы ax+b=c; ax+b=cx+d; a(x+b)=c; a(x+b)=cx+d;
+- меняй расположение неизвестной в обеих частях, наличие скобок, знаки и типы коэффициентов в рамках заданного уровня.
+";
+                userPrompt = $@"Составь {plan.Count} НОВЫХ И СТРУКТУРНО РАЗНЫХ задач для темы ""{plan.SubTopic}"".
 Класс: {plan.StudentGrade}. Уровень: {plan.Difficulty}; {levelRule}.
 {degreeRule}
+{diversityRule}
+КРИТИЧЕСКОЕ ТРЕБОВАНИЕ К РАЗНООБРАЗИЮ:
+1. Не создавай серию уравнений одного вида с заменой только чисел.
+2. Не более двух задач одной структурной формы на весь список.
+3. Каждая следующая задача должна использовать другую форму уравнения или другое расположение слагаемых/скобок.
+4. Не считай замену коэффициентов, знаков или чисел новым типом задания.
 Формат каждой задачи строго такой: ""Решите уравнение $...=...$."" Допускается только одна переменная x.
 Разрешены целые и конечные десятичные коэффициенты, дроби вида \frac{{a}}{{b}}, скобки, сложение, вычитание, умножение и деление на ненулевые числовые константы.
 Каждая задача должна иметь корректное математическое условие и однозначное множество действительных решений.
@@ -3106,15 +3113,7 @@ ID генератора: {agentId}.
 
         private static string BuildStructuralFingerprint(string text)
         {
-            if (string.IsNullOrWhiteSpace(text)) return "";
-            string s = NormalizeModelText(text).ToLowerInvariant();
-
-            s = Regex.Replace(s, @"\\frac\{[^{}]+\}\{[^{}]+\}", "FRAC");
-            s = Regex.Replace(s, @"\\sqrt\{[^{}]+\}", "SQRT");
-            s = Regex.Replace(s, @"[-+]?\d+(?:[.,]\d+)?", "N");
-            s = Regex.Replace(s, @"\s+", " ");
-
-            return s.Trim();
+            return ExactLinearEquationFallbackGenerator.GetStructuralFingerprint(text);
         }
 
         private static string NormalizeAnswerForComparison(string answer)
