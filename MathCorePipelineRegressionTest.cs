@@ -119,6 +119,30 @@ namespace TutorAiSystem.Services
                     "Решите уравнение $2x-6=0$.", "Базовый", linearTopic),
                 "The bracket-focused topic must reject equations without brackets.", failures);
 
+            foreach (string topicId in new[]
+            {
+                MathCoreTopicPolicy.LinearEquationsWithBrackets,
+                MathCoreTopicPolicy.LinearEquations
+            })
+            {
+                foreach (string level in new[] { "Базовый", "Средний", "Сложный" })
+                {
+                    var generated = ExactLinearEquationFallbackGenerator.Generate(topicId, level, 10, 12345);
+                    var shapes = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+                    foreach (string question in generated)
+                    {
+                        shapes.Add(ExactLinearEquationFallbackGenerator.GetStructuralFingerprint(question));
+                        var solved = MathCorePipeline.ProcessExactEquation(question);
+                        Assert(MathCoreTopicPolicy.MatchesTask(topicId, question, level, solved),
+                            "Fallback generator must produce a mathematically solved task in the requested " + level + " quota for " + topicId + ".", failures);
+                    }
+                    Assert(generated.Count >= 8,
+                        "Fallback generator must provide enough candidates for a 10-task quota at " + level + " for " + topicId + ".", failures);
+                    Assert(shapes.Count >= 4,
+                        "Fallback generator must create at least four distinct equation structures at " + level + " for " + topicId + ".", failures);
+                }
+            }
+
             var ambiguous = MathCorePipeline.ProcessCandidate("Решите x = 2 и y = 3");
             Assert(!ambiguous.IsPublishable,
                 "The transitional pipeline must not publish ambiguous input.", failures);
