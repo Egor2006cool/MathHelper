@@ -19,6 +19,10 @@ namespace TutorAiSystem.Services
             AssertSolved(@"\frac{1}{2}x-\frac{3}{4}=0", 1, "LaTeX rational coefficients", failures);
             AssertSolved("0,5x+1,5=0", 1, "decimal rational coefficients", failures);
             AssertSolved("Решите уравнение $2×x+4=0$.", 1, "Unicode multiplication sign", failures);
+            AssertSolved("Решите уравнение $2(x+1)=3(x-1).", 1, "terminal punctuation after equation", failures);
+            AssertSolved("Решите уравнение $5x=2(x+9).", 1, "terminal punctuation after bracket equation", failures);
+            AssertSolved("Решите уравнение $3(x-4)=2x.", 1, "terminal punctuation after right-hand variable term", failures);
+            AssertSolved("Решите уравнение $2(x+1)=3.5.", 1, "terminal punctuation after decimal", failures);
             AssertSolved("Решите уравнение $x÷2+1=0$.", 1, "Unicode division sign", failures);
             AssertSolved("y/3+2=0", 1, "non-x single variable", failures);
 
@@ -97,6 +101,16 @@ namespace TutorAiSystem.Services
                 "Hard difficulty must require and accept multiple structural features.", failures);
             Assert(!MathCoreTopicPolicy.MatchesDifficulty("Решите уравнение $2x-6=0$.", "Сложный"),
                 "A simple equation must not pass the hard-difficulty gate.", failures);
+            Assert(MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\(2x-6=0\)$.", "Базовый"),
+                "LaTeX delimiters must not be counted as mathematical complexity.", failures);
+            Assert(MathCoreTopicPolicy.IsSupportedQuestionForm("Найдите корень уравнения $3x-9=0$."),
+                "The supported question form must accept find-the-root phrasing.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\frac{1}{2}(x+3)=x-1$.", "Средний"),
+                "A high-complexity fractional equation must not be accepted as medium.", failures);
+            var parsedLatexJson = RobustJsonParser.ParseArray<string>(@"[""\\frac{1}{2}x=1"", ""x\\times 2=4""]");
+            Assert(parsedLatexJson.Count == 2 && parsedLatexJson[0].Contains(@"\frac") && parsedLatexJson[1].Contains(@"\times"),
+                "JSON parsing must preserve LaTeX backslashes before direct deserialization.", failures);
+
             var bracketLinear = MathCorePipeline.ProcessExactEquation("2(x-3)=0");
             Assert(MathCoreTopicPolicy.MatchesTask(MathCoreTopicPolicy.LinearEquationsWithBrackets,
                     "Решите уравнение $2(x-3)=0$.", "Базовый", bracketLinear),

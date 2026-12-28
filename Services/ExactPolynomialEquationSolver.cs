@@ -236,7 +236,7 @@ namespace TutorAiSystem.Services
             while (end < text.Length && IsExpressionCharacter(text[end])) end++;
 
             string left = text.Substring(start + 1, eq - start - 1).Trim();
-            string right = text.Substring(eq + 1, end - eq - 1).Trim();
+            string right = text.Substring(eq + 1, end - eq - 1).Trim().TrimEnd('.', ',').Trim();
             if (left.Length == 0 || right.Length == 0)
                 throw new NotSupportedException("Не удалось выделить обе части уравнения.");
 

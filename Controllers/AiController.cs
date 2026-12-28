@@ -1387,7 +1387,8 @@ namespace TutorAiSystem.Controllers
 
                     int roundRequested = roundPlans.Sum(p => p.Count);
 
-                    var pool = await GenerateCandidatePoolAsync(roundPlans, targetGrade, roundRequested);
+                    var pool = await GenerateCandidatePoolAsync(roundPlans, targetGrade, roundRequested, jobId);
+                    if (AiProviderService.IsDailyLimitReached(jobId)) break;
                     var candidates = ApplyStructuralDiversityFilter(pool, roundPlans);
 
                     candidates = candidates
@@ -1418,15 +1419,28 @@ namespace TutorAiSystem.Controllers
 
                         var exactCore = MathCorePipeline.ProcessExactEquation(cand.Question);
                         if (!IsExactEquationTask(cand.TopicId, cand.Question, exactCore, cand.Difficulty))
+                        {
+                            string reason = exactCore == null || !exactCore.IsPublishable ? "solver_reject: " + (exactCore == null ? "null result" : exactCore.Diagnostic) :
+                                (!MathCoreTopicPolicy.IsSupportedQuestionForm(cand.Question) ? "question_form_reject" :
+                                (!MathCoreTopicPolicy.MatchesTopic(cand.TopicId, exactCore) ? "topic_or_degree_reject" : "difficulty_reject"));
+                            MathGenerationDiagnostics.Write(jobId, "candidate_rejected", reason + " | " + cand.TopicId + " | " + cand.Difficulty + " | " + cand.Question);
                             continue;
+                        }
                         if (!LatexSanitizer.IsValid(cand.Question))
+                        {
+                            MathGenerationDiagnostics.Write(jobId, "candidate_rejected", "latex_reject | " + cand.Question);
                             continue;
+                        }
 
                         exactCore.StructuredSolution.Difficulty = cand.Difficulty;
                         var validation = SolutionValidator.Validate(
                             cand.Question, exactCore.StructuredSolution, exactCore.Answer);
                         if (!validation.IsValid)
+                        {
+                            MathGenerationDiagnostics.Write(jobId, "candidate_rejected", "solution_validation_reject: " + string.Join("; ", validation.Issues ?? new List<string>()) + " | " + cand.Question);
                             continue;
+                        }
+                        MathGenerationDiagnostics.Write(jobId, "candidate_accepted", cand.TopicId + " | " + cand.Difficulty + " | " + cand.Question);
 
                         approvedTasks.Add(new FinalTaskDto
                         {
@@ -1717,6 +1731,54 @@ namespace TutorAiSystem.Controllers
                     currentRound++;
                 }
 
+                // Deterministic fallback: construct fresh linear equations only for still-missing
+                // linear quotas. Every fallback candidate passes the same exact validation gates.
+                foreach (var quotaPlan in quotaPlans.Where(p => MathCoreTopicPolicy.IsLinearTopic(p.TopicId)))
+                {
+                    string quotaKey = BuildQuotaKey(quotaPlan.TopicId, quotaPlan.Difficulty);
+                    int have = approvedTasks.Count(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase));
+                    int missing = Math.Max(0, quotaPlan.Count - have);
+                    if (missing == 0) continue;
+                    var fallbackQuestions = ExactLinearEquationFallbackGenerator.Generate(
+                        quotaPlan.TopicId, quotaPlan.Difficulty, missing * 5, quotaPlan.TopicId.GetHashCode() ^ missing);
+                    int acceptedFallback = 0;
+                    foreach (var question in fallbackQuestions)
+                    {
+                        if (acceptedFallback >= missing) break;
+                        string normalized = NormalizeForComparison(question);
+                        if (!seenQuestions.Add(normalized) || studentHistorySet.Contains(normalized)) continue;
+                        var exact = MathCorePipeline.ProcessExactEquation(question);
+                        if (!MathCoreTopicPolicy.MatchesTask(quotaPlan.TopicId, question, quotaPlan.Difficulty, exact) ||
+                            !LatexSanitizer.IsValid(question))
+                        {
+                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | " + question);
+                            continue;
+                        }
+                        exact.StructuredSolution.Difficulty = quotaPlan.Difficulty;
+                        var validation = SolutionValidator.Validate(question, exact.StructuredSolution, exact.Answer);
+                        if (!validation.IsValid)
+                        {
+                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", "solution_validation_reject: " + string.Join("; ", validation.Issues ?? new List<string>()) + " | " + question);
+                            continue;
+                        }
+                        approvedTasks.Add(new FinalTaskDto
+                        {
+                            TaskId = CreateTaskId("fallback"),
+                            Question = LatexSanitizer.Sanitize(question),
+                            Solution = LatexSanitizer.SanitizeSolution(exact.Solution),
+                            Answer = LatexSanitizer.SanitizeAnswer(exact.Answer),
+                            Topic = quotaPlan.SubTopic,
+                            TopicId = quotaPlan.TopicId,
+                            Difficulty = quotaPlan.Difficulty,
+                            Grade = quotaPlan.StudentGrade > 0 ? quotaPlan.StudentGrade : targetGrade,
+                            StructuredSolution = exact.StructuredSolution
+                        });
+                        acceptedFallback++;
+                    }
+                    MathGenerationDiagnostics.Write(jobId, "fallback_summary",
+                        quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | missing=" + missing + " | accepted=" + acceptedFallback);
+                }
+
                 if (approvedTasks.Any())
                 {
                     var taskEntities = approvedTasks.Select(t => new GeneratedTaskDto
@@ -1796,6 +1858,7 @@ namespace TutorAiSystem.Controllers
                     };
                 }
 
+                MathGenerationDiagnostics.Write(jobId, "job_summary", "requested=" + totalRequested + "; approved=" + approvedTasks.Count + "; rounds=" + currentRound);
                 UpdateJobProgress(
                     job,
                     100,
@@ -2028,35 +2091,32 @@ namespace TutorAiSystem.Controllers
         private async Task<List<TaskCandidateDto>> GenerateCandidatePoolAsync(
             List<SubTaskBatchPlan> plans,
             int grade,
-            int totalRequested)
+            int totalRequested,
+            string jobId)
         {
-            var calls = new List<Task<List<TaskCandidateDto>>>();
-
+            var all = new List<TaskCandidateDto>();
+            int generatorId = 1;
             foreach (var plan in plans.Where(p => p != null && p.Count > 0))
             {
-                int generatorCount = Math.Min(4, Math.Max(2, plan.Count));
-                int candidateTarget = plan.Count + Math.Max(2, plan.Count / 2);
-                int perGenerator = (int)Math.Ceiling((double)candidateTarget / generatorCount);
-
-                for (int generatorId = 1; generatorId <= generatorCount; generatorId++)
+                // One sequential model call per quota, requesting a controlled candidate reserve.
+                int candidateTarget = Math.Min(30, Math.Max(plan.Count + 2, plan.Count * 2));
+                var generatorPlan = new SubTaskBatchPlan
                 {
-                    var generatorPlan = new SubTaskBatchPlan
-                    {
-                        BatchId = plan.BatchId * 100 + generatorId,
-                        SubTopic = plan.SubTopic,
-                        TopicId = plan.TopicId,
-                        Difficulty = plan.Difficulty,
-                        Count = perGenerator,
-                        StudentGrade = plan.StudentGrade,
-                        TemplateExamples = plan.TemplateExamples
-                    };
-
-                    calls.Add(RunGeneratorAgentAsync(generatorPlan, generatorId));
-                }
+                    BatchId = plan.BatchId * 100 + generatorId,
+                    SubTopic = plan.SubTopic,
+                    TopicId = plan.TopicId,
+                    Difficulty = plan.Difficulty,
+                    Count = candidateTarget,
+                    StudentGrade = plan.StudentGrade,
+                    TemplateExamples = plan.TemplateExamples
+                };
+                var batch = await RunGeneratorAgentAsync(generatorPlan, generatorId++, jobId);
+                if (batch != null) all.AddRange(batch);
+                MathGenerationDiagnostics.Write(jobId, "ai_generation",
+                    plan.TopicId + " | " + plan.Difficulty + " | requested=" + candidateTarget +
+                    " | returned=" + (batch == null ? 0 : batch.Count));
+                if (AiProviderService.IsDailyLimitReached(jobId)) break;
             }
-
-            var batches = await Task.WhenAll(calls);
-            var all = batches.SelectMany(x => x ?? new List<TaskCandidateDto>()).ToList();
 
             foreach (var cand in all)
             {
@@ -2130,7 +2190,7 @@ namespace TutorAiSystem.Controllers
             return approved;
         }
 
-        private async Task<List<TaskCandidateDto>> RunGeneratorAgentAsync(SubTaskBatchPlan plan, int agentId)
+        private async Task<List<TaskCandidateDto>> RunGeneratorAgentAsync(SubTaskBatchPlan plan, int agentId, string jobId)
         {
             if (plan == null || plan.Count <= 0) return new List<TaskCandidateDto>();
 
@@ -2226,10 +2286,12 @@ ID генератора: {agentId}.
                 userPrompt,
                 0.4,
                 agentId % AiProviderService.Models.Length,
-                txt => ParseJsonArray<string>(txt).Any()
+                txt => ParseJsonArray<string>(txt).Any(),
+                jobId
             );
 
             var questions = ParseJsonArray<string>(raw);
+            MathGenerationDiagnostics.Write(jobId, "ai_raw", "batch=" + plan.BatchId + "; parsed=" + questions.Count + "; requested=" + plan.Count + "; rawLength=" + (raw ?? "").Length);
 
             if (!questions.Any() && !string.IsNullOrWhiteSpace(raw))
             {

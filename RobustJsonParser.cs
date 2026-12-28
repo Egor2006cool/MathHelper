@@ -22,10 +22,13 @@ namespace TutorAiSystem.Services
             var match = Regex.Match(text, @"\[[\s\S]*\]");
             string jsonTarget = match.Success ? match.Value : text;
 
-            // Попытка 1: Прямая десериализация
+            // Protect LaTeX commands before JSON escape processing (\\frac, \\times, \\text, etc.).
+            string protectedJson = SanitizeJson(jsonTarget);
+
+            // Попытка 1: Deserialize only after protecting LaTeX backslashes.
             try
             {
-                var directResult = JsonConvert.DeserializeObject<List<T>>(jsonTarget);
+                var directResult = JsonConvert.DeserializeObject<List<T>>(protectedJson);
                 if (directResult != null && directResult.Count > 0)
                     return directResult;
             }
@@ -35,7 +38,7 @@ namespace TutorAiSystem.Services
             }
 
             // Попытка 2: Десериализация после исправления типовых огрехов LLM
-            string repaired = SanitizeJson(jsonTarget);
+            string repaired = protectedJson;
             try
             {
                 var sanitizedResult = JsonConvert.DeserializeObject<List<T>>(repaired);

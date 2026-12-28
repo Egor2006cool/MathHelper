@@ -198,6 +198,8 @@
     <Compile Include="CasEngineService.cs" />
     <Compile Include="Services\MathTaskIntakeGuard.cs" />
     <Compile Include="Services\MathCoreContracts.cs" />
+    <Compile Include="Services\MathGenerationDiagnostics.cs" />
+    <Compile Include="Services\ExactLinearEquationFallbackGenerator.cs" />
     <Compile Include="Services\MathCoreTopicPolicy.cs" />
     <Compile Include="Services\MathCorePipeline.cs" />
     <Compile Include="Services\ExactPolynomialEquationSolver.cs" />

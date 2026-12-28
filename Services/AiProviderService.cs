@@ -115,6 +115,7 @@ namespace TutorAiSystem.Services
 
         private static readonly ConcurrentDictionary<string, string> _jobErrors =
             new ConcurrentDictionary<string, string>();
+        private static readonly ConcurrentDictionary<string, bool> _dailyLimitJobs = new ConcurrentDictionary<string, bool>();
         private const string GlobalErrorKey = "__global__";
 
         public static bool HasKeys => _keysList.Any();
@@ -124,6 +125,35 @@ namespace TutorAiSystem.Services
             if (!string.IsNullOrWhiteSpace(jobId) && _jobErrors.TryGetValue(jobId, out var err))
                 return err;
             return _jobErrors.TryGetValue(GlobalErrorKey, out var gErr) ? gErr : "";
+        }
+
+        public static bool IsDailyLimitReached(string jobId)
+        {
+            bool reached;
+            return !string.IsNullOrWhiteSpace(jobId) && _dailyLimitJobs.TryGetValue(jobId, out reached) && reached;
+        }
+
+        private static bool IsDailyLimitResponse(string body)
+        {
+            string value = (body ?? "").ToLowerInvariant();
+            return value.Contains("per day") || value.Contains("daily limit") ||
+                   value.Contains("free-models-per-day") || value.Contains("requests per day") || value.Contains("daily quota");
+        }
+
+        private static int GetRetryDelayMilliseconds(HttpResponseMessage response)
+        {
+            try
+            {
+                if (response.Headers.RetryAfter != null)
+                {
+                    if (response.Headers.RetryAfter.Delta.HasValue)
+                        return (int)Math.Max(1000, Math.Min(60000, response.Headers.RetryAfter.Delta.Value.TotalMilliseconds));
+                    if (response.Headers.RetryAfter.Date.HasValue)
+                        return (int)Math.Max(1000, Math.Min(60000, (response.Headers.RetryAfter.Date.Value - DateTimeOffset.UtcNow).TotalMilliseconds));
+                }
+            }
+            catch { }
+            return 15000;
         }
 
         public static void SetLastError(string error, string jobId = null)
@@ -186,6 +216,7 @@ namespace TutorAiSystem.Services
             Func<string, bool> validator,
             string jobId)
         {
+            if (IsDailyLimitReached(jobId)) return "";
             if (!HasKeys)
             {
                 SetLastError("Ключи не найдены в Web.config (OpenRouterApiKeys пуст).", jobId);
@@ -244,10 +275,21 @@ namespace TutorAiSystem.Services
                                 }
 
                                 SetLastError($"Модель {model} (HTTP {(int)resp.StatusCode}): {rawContent}", jobId);
+                                MathGenerationDiagnostics.Write(jobId, "api_error", "model=" + model + "; status=" + (int)resp.StatusCode);
 
                                 if ((int)resp.StatusCode == 429)
                                 {
-                                    await Task.Delay(600 + new Random().Next(100, 400));
+                                    if (IsDailyLimitResponse(rawContent))
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(jobId)) _dailyLimitJobs[jobId] = true;
+                                        SetLastError("Достигнут суточный лимит OpenRouter. Генерация остановлена без перебора моделей.", jobId);
+                                        MathGenerationDiagnostics.Write(jobId, "api_limit", "HTTP 429 daily limit; model=" + model);
+                                    }
+                                    else
+                                    {
+                                        MathGenerationDiagnostics.Write(jobId, "api_limit", "HTTP 429 rate limit; model=" + model);
+                                        await Task.Delay(GetRetryDelayMilliseconds(resp));
+                                    }
                                 }
 
                                 return new ModelCallResult { Text = "", StatusCode = resp.StatusCode };
@@ -261,9 +303,8 @@ namespace TutorAiSystem.Services
                     }
                 });
 
-                if (!string.IsNullOrWhiteSpace(textResult))
-                    return textResult;
-
+                if (!string.IsNullOrWhiteSpace(textResult)) return textResult;
+                if (IsDailyLimitReached(jobId)) return "";
                 await Task.Delay(200 * (attempt + 1));
             }
 
@@ -284,6 +325,7 @@ namespace TutorAiSystem.Services
                 return "";
             }
 
+            int minuteLimitRetries = 0;
             for (int step = 0; step < Models.Length; step++)
             {
                 string model = Models[(preferredModelOffset + step) % Models.Length];
@@ -334,11 +376,21 @@ namespace TutorAiSystem.Services
 
                                 string errText = $"Модель {model} (HTTP {(int)resp.StatusCode}): {rawContent}";
                                 SetLastError(errText, jobId);
+                                MathGenerationDiagnostics.Write(jobId, "api_error", "model=" + model + "; status=" + (int)resp.StatusCode);
 
                                 if ((int)resp.StatusCode == 429)
                                 {
-                                    int backoffMs = (int)(Math.Pow(2, step) * 600) + new Random().Next(100, 400);
-                                    await Task.Delay(backoffMs);
+                                    if (IsDailyLimitResponse(rawContent))
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(jobId)) _dailyLimitJobs[jobId] = true;
+                                        SetLastError("Достигнут суточный лимит OpenRouter. Генерация остановлена без перебора моделей.", jobId);
+                                        MathGenerationDiagnostics.Write(jobId, "api_limit", "HTTP 429 daily limit; model=" + model);
+                                    }
+                                    else
+                                    {
+                                        MathGenerationDiagnostics.Write(jobId, "api_limit", "HTTP 429 rate limit; model=" + model);
+                                        await Task.Delay(GetRetryDelayMilliseconds(resp));
+                                    }
                                 }
 
                                 return new ModelCallResult { Text = "", StatusCode = resp.StatusCode };
@@ -352,10 +404,15 @@ namespace TutorAiSystem.Services
                     }
                 });
 
-                if (!string.IsNullOrWhiteSpace(textResult))
-                    return textResult;
+                if (!string.IsNullOrWhiteSpace(textResult)) return textResult;
+                if (IsDailyLimitReached(jobId)) return "";
+                if (!string.IsNullOrWhiteSpace(jobId) && GetLastError(jobId).Contains("HTTP 429") && minuteLimitRetries < 2)
+                {
+                    minuteLimitRetries++;
+                    step--; // retry this model after Retry-After instead of cascading to another model.
+                    continue;
+                }
             }
-
             return "";
         }
 
