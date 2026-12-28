@@ -86,12 +86,14 @@ namespace TutorAiSystem.Services
                 }
             }
 
+            int extra = random.Next(1, 8);
             switch (family)
             {
                 case 0: return a + "(x+" + p + ")=" + target;
                 case 1: return a + "(x-" + p + ")=" + (a * (x - p));
                 case 2: return a + "(" + p + "-x)=" + (a * (p - x));
-                default: return a + "(x+" + p + ")+" + random.Next(1, 8) + "=" + (target + 3);
+                case 3: return a + "(x+" + p + ")+" + extra + "=" + (target + extra);
+                default: return a + "(x-" + p + ")-" + extra + "=" + (a * (x - p) - extra);
             }
         }
 
