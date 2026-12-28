@@ -1180,7 +1180,7 @@ function pollGenerationStatus(jobId) {
                 }
 
                 // A partial result must never look like a completed assignment.
-                const requestedMatch = resultMessage.match(/сформировано\\s+(\\d+)\\s+из\\s+(\\d+)/i);
+                const requestedMatch = resultMessage.match(/сформировано\s+(\d+)\s+из\s+(\d+)/i);
                 const isPartialResult = requestedMatch
                     ? parseInt(requestedMatch[1], 10) < parseInt(requestedMatch[2], 10)
                     : /НЕПОЛНЫЙ РЕЗУЛЬТАТ/i.test(resultMessage);
