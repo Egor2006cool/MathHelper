@@ -1,0 +1,24 @@
+# Visual Studio workspace and local state
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Test output
+[Tt]est[Rr]esult*/
+*.coverage
+*.coveragexml
+
+# IDE/editor temporary files
+*.tmp
+*.bak
+*.cache
