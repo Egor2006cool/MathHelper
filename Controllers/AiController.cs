@@ -1742,9 +1742,21 @@ namespace TutorAiSystem.Controllers
                     var fallbackQuestions = ExactLinearEquationFallbackGenerator.Generate(
                         quotaPlan.TopicId, quotaPlan.Difficulty, missing * 5, quotaPlan.TopicId.GetHashCode() ^ missing);
                     int acceptedFallback = 0;
+                    int maxSameStructure = Math.Max(1, Math.Min(2, (int)Math.Ceiling(quotaPlan.Count / 4.0)));
+                    var structureCounts = approvedTasks
+                        .Where(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase))
+                        .GroupBy(t => BuildStructuralFingerprint(t.Question), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
                     foreach (var question in fallbackQuestions)
                     {
                         if (acceptedFallback >= missing) break;
+                        string fingerprint = BuildStructuralFingerprint(question);
+                        int sameShape = structureCounts.TryGetValue(fingerprint, out int usedShape) ? usedShape : 0;
+                        if (sameShape >= maxSameStructure)
+                        {
+                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", "structure_repeat | " + quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | " + question);
+                            continue;
+                        }
                         string normalized = NormalizeForComparison(question);
                         if (!seenQuestions.Add(normalized) || studentHistorySet.Contains(normalized)) continue;
                         var exact = MathCorePipeline.ProcessExactEquation(question);
@@ -1774,6 +1786,7 @@ namespace TutorAiSystem.Controllers
                             StructuredSolution = exact.StructuredSolution
                         });
                         acceptedFallback++;
+                        structureCounts[fingerprint] = sameShape + 1;
                     }
                     MathGenerationDiagnostics.Write(jobId, "fallback_summary",
                         quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | missing=" + missing + " | accepted=" + acceptedFallback);
@@ -2155,7 +2168,7 @@ namespace TutorAiSystem.Controllers
                 // discard otherwise valid candidates needed to fill this exact quota.
                 int candidateLimit = targetCount * 2;
                 // Keep no more than roughly one quarter of a quota in the same equation shape.
-                int maxSameStructure = Math.Max(1, (int)Math.Ceiling(targetCount / 4.0));
+                int maxSameStructure = Math.Max(1, Math.Min(2, (int)Math.Ceiling(targetCount / 4.0)));
                 var structureCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var selectedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var groupApproved = new List<TaskCandidateDto>();
