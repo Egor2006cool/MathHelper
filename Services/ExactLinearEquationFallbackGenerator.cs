@@ -75,13 +75,14 @@ namespace TutorAiSystem.Services
             {
                 int b = random.Next(-12, 13);
                 int rhs = a * x + b;
+                int negativeConstant = a * x - p;
                 switch (family)
                 {
                     case 0: return a + "x" + Signed(b) + "=" + rhs;
-                    case 1: return a + "x=" + (a * x);
-                    case 2: return (a + 1) + "x" + Signed(b) + "=" + ((a + 1) * x + b);
-                    case 3: return (a + 1) * x + "=" + ((a + 1) * x);
-                    default: return (a + 1) + "x=" + ((a + 1) * x);
+                    case 1: return rhs + "=" + a + "x" + Signed(b);
+                    case 2: return a + "x-" + p + "=" + negativeConstant;
+                    case 3: return negativeConstant + "=" + a + "x-" + p;
+                    default: return a + "x=" + (a * x);
                 }
             }
 
