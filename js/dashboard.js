@@ -1171,19 +1171,24 @@ function pollGenerationStatus(jobId) {
                     return;
                 }
 
-                const receivedTasks = (result && result.Tasks) ? result.Tasks : [];
-                const resultMessage = result ? (result.Message || result.message || "") : "";
+                const receivedTasks = (result && (result.Tasks || result.tasks)) ? (result.Tasks || result.tasks) : [];
+                const jobStatusText = job.StatusText || job.statusText || "";
+                const resultMessage = result
+                    ? (result.Message || result.message || "")
+                    : "";
+                const isPartialStatus = /частичн|заказ не выполнен/i.test(jobStatusText);
+                const diagnosticMessage = resultMessage || (isPartialStatus ? jobStatusText : "");
 
                 if (receivedTasks.length === 0) {
-                    alert(resultMessage || "Не удалось сформировать задания.");
+                    alert(diagnosticMessage || "Не удалось сформировать задания.");
                     return;
                 }
 
                 // A partial result must never look like a completed assignment.
-                const requestedMatch = resultMessage.match(/сформировано\s+(\d+)\s+из\s+(\d+)/i);
+                const requestedMatch = diagnosticMessage.match(/сформировано\s+(\d+)\s+из\s+(\d+)/i);
                 const isPartialResult = requestedMatch
                     ? parseInt(requestedMatch[1], 10) < parseInt(requestedMatch[2], 10)
-                    : /НЕПОЛНЫЙ РЕЗУЛЬТАТ/i.test(resultMessage);
+                    : /НЕПОЛНЫЙ РЕЗУЛЬТАТ/i.test(diagnosticMessage) || isPartialStatus;
 
                 const lessonTitle = document.getElementById('lesson-header-title');
                 const lessonDesc = document.getElementById('lesson-header-desc');
@@ -1193,13 +1198,13 @@ function pollGenerationStatus(jobId) {
                         : `Практическая работа (${receivedTasks.length} заданий)`;
                 }
                 if (lessonDesc && isPartialResult) {
-                    lessonDesc.innerText = resultMessage || "Сформирован неполный результат. Проверьте количество заданий и квоты.";
+                    lessonDesc.innerText = diagnosticMessage || "Сформирован неполный результат. Проверьте количество заданий и квоты.";
                 }
 
                 incomingGeneratedTasks = receivedTasks;
 
                 if (isPartialResult) {
-                    alert(resultMessage || `Сформировано только ${receivedTasks.length} заданий. Заказ выполнен не полностью.`);
+                    alert(diagnosticMessage || `Сформировано только ${receivedTasks.length} заданий. Заказ выполнен не полностью.`);
                 }
 
                 if (!rawGeneratedTasks || rawGeneratedTasks.length === 0) {
