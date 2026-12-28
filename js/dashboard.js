@@ -1172,12 +1172,35 @@ function pollGenerationStatus(jobId) {
                 }
 
                 const receivedTasks = (result && result.Tasks) ? result.Tasks : [];
+                const resultMessage = result ? (result.Message || result.message || "") : "";
+
                 if (receivedTasks.length === 0) {
-                    alert((result && result.Message) ? result.Message : "Не удалось сформировать задания.");
+                    alert(resultMessage || "Не удалось сформировать задания.");
                     return;
                 }
 
+                // A partial result must never look like a completed assignment.
+                const requestedMatch = resultMessage.match(/сформировано\\s+(\\d+)\\s+из\\s+(\\d+)/i);
+                const isPartialResult = requestedMatch
+                    ? parseInt(requestedMatch[1], 10) < parseInt(requestedMatch[2], 10)
+                    : /НЕПОЛНЫЙ РЕЗУЛЬТАТ/i.test(resultMessage);
+
+                const lessonTitle = document.getElementById('lesson-header-title');
+                const lessonDesc = document.getElementById('lesson-header-desc');
+                if (lessonTitle) {
+                    lessonTitle.innerText = isPartialResult
+                        ? `Практическая работа (${receivedTasks.length} из ${requestedMatch ? requestedMatch[2] : "заказанных"} заданий)`
+                        : `Практическая работа (${receivedTasks.length} заданий)`;
+                }
+                if (lessonDesc && isPartialResult) {
+                    lessonDesc.innerText = resultMessage || "Сформирован неполный результат. Проверьте количество заданий и квоты.";
+                }
+
                 incomingGeneratedTasks = receivedTasks;
+
+                if (isPartialResult) {
+                    alert(resultMessage || `Сформировано только ${receivedTasks.length} заданий. Заказ выполнен не полностью.`);
+                }
 
                 if (!rawGeneratedTasks || rawGeneratedTasks.length === 0) {
                     rawGeneratedTasks = incomingGeneratedTasks;
