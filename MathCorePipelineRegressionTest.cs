@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TutorAiSystem.Controllers;
 
 namespace TutorAiSystem.Services
 {
@@ -149,6 +150,44 @@ namespace TutorAiSystem.Services
                         "Fallback generator must provide enough candidates for a 10-task quota at " + level + " for " + topicId + ".", failures);
                     Assert(shapes.Count >= 4,
                         "Fallback generator must create at least four distinct equation structures at " + level + " for " + topicId + ".", failures);
+                }
+            }
+
+            // Regression: arithmetic/rounding/powers templates are not CAS equations.
+            // Sending these topics through CAS used to reject valid local tasks and force AI calls.
+            Assert(!AiController.IsCasApplicableTopic("math-05-nat-ops"),
+                "Natural-number arithmetic must not be routed through the equation-only CAS verifier.", failures);
+            Assert(!AiController.IsCasApplicableTopic("math-05-rounding"),
+                "Rounding must not be routed through the equation-only CAS verifier.", failures);
+            Assert(!AiController.IsCasApplicableTopic("math-05-powers"),
+                "Powers must not be routed through the equation-only CAS verifier.", failures);
+            Assert(AiController.IsCasApplicableTopic("alg-08-inequalities"),
+                "Inequality topics must retain the supported CAS verification route.", failures);
+
+            foreach (string topicId in new[] { "math-05-nat-ops", "math-05-rounding", "math-05-powers" })
+            {
+                Assert(MathTemplateEngine.SupportsTopic(topicId),
+                    "A registered core arithmetic topic must have a deterministic local generator: " + topicId, failures);
+                foreach (string level in new[] { "Базовый", "Средний", "Сложный" })
+                {
+                    try
+                    {
+                        var model = MathTemplateEngine.Generate(topicId, level);
+                        Assert(model != null && !string.IsNullOrWhiteSpace(model.QuestionLatex) &&
+                               !string.IsNullOrWhiteSpace(model.AnswerLatex) &&
+                               model.StructuredSolution != null,
+                            "Local template must return a complete task for " + topicId + " / " + level + ".", failures);
+                        if (model != null)
+                            Assert(string.Equals(model.Difficulty, level, System.StringComparison.OrdinalIgnoreCase),
+                                "Local template must preserve the requested difficulty for " + topicId + " / " + level + ".", failures);
+                        if (model != null && model.StructuredSolution != null)
+                            Assert(SolutionValidator.Validate(model.QuestionLatex, model.StructuredSolution, model.AnswerLatex).IsValid,
+                                "Local template structured solution must pass validation for " + topicId + " / " + level + ".", failures);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        failures.Add("Local template generation threw for " + topicId + " / " + level + ": " + ex.GetType().Name);
+                    }
                 }
             }
 
