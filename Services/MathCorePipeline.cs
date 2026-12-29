@@ -10,33 +10,49 @@ namespace TutorAiSystem.Services
     {
         public static MathCoreResult ProcessExactEquation(string question)
         {
-            var exact = ExactPolynomialEquationSolver.Solve(question);
-            var result = new MathCoreResult
+            try
             {
-                OriginalQuestion = question,
-                Status = MathCoreStatus.UnsupportedTask,
-                VerificationStatus = MathVerificationStatus.NotRun,
-                Diagnostic = exact.Diagnostic,
-                PolynomialDegree = exact.PolynomialDegree,
-                Variable = exact.Variable
-            };
+                var exact = ExactPolynomialEquationSolver.Solve(question);
+                var result = new MathCoreResult
+                {
+                    OriginalQuestion = question,
+                    Status = MathCoreStatus.UnsupportedTask,
+                    VerificationStatus = MathVerificationStatus.NotRun,
+                    Diagnostic = exact.Diagnostic,
+                    PolynomialDegree = exact.PolynomialDegree,
+                    Variable = exact.Variable
+                };
 
-            if (exact.Status == PolynomialSolveStatus.Solved ||
-                exact.Status == PolynomialSolveStatus.NoRealRoots ||
-                exact.Status == PolynomialSolveStatus.Identity)
-            {
-                result.Status = MathCoreStatus.Verified;
-                result.VerificationStatus = MathVerificationStatus.Passed;
-                result.Answer = exact.Answer;
-                result.Solution = exact.Solution;
-                result.StructuredSolution = exact.StructuredSolution;
+                if (exact.Status == PolynomialSolveStatus.Solved ||
+                    exact.Status == PolynomialSolveStatus.NoRealRoots ||
+                    exact.Status == PolynomialSolveStatus.Identity)
+                {
+                    result.Status = MathCoreStatus.Verified;
+                    result.VerificationStatus = MathVerificationStatus.Passed;
+                    result.Answer = exact.Answer;
+                    result.Solution = exact.Solution;
+                    result.StructuredSolution = exact.StructuredSolution;
+                    return result;
+                }
+
+                if (exact.Status == PolynomialSolveStatus.Invalid)
+                    result.Status = MathCoreStatus.SolverFailed;
+
                 return result;
             }
-
-            if (exact.Status == PolynomialSolveStatus.Invalid)
-                result.Status = MathCoreStatus.SolverFailed;
-
-            return result;
+            catch (NotSupportedException ex)
+            {
+                // A candidate that is not a supported polynomial equation (for example,
+                // an arithmetic expression) must continue through ProcessCandidate's
+                // intake guard and legacy solver instead of aborting the generation job.
+                return new MathCoreResult
+                {
+                    OriginalQuestion = question,
+                    Status = MathCoreStatus.UnsupportedTask,
+                    VerificationStatus = MathVerificationStatus.NotRun,
+                    Diagnostic = ex.Message
+                };
+            }
         }
 
         public static MathCoreResult ProcessCandidate(string question)
