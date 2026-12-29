@@ -219,7 +219,7 @@ namespace TutorAiSystem.Services
             if (IsDailyLimitReached(jobId)) return "";
             if (!HasKeys)
             {
-                SetLastError("Ключи не найдены в Web.config (OpenRouterApiKeys пуст).", jobId);
+                SetLastError("Переменная среды OPENROUTER_API_KEYS не настроена или пуста.", jobId);
                 return "";
             }
 
@@ -321,7 +321,7 @@ namespace TutorAiSystem.Services
         {
             if (!HasKeys)
             {
-                SetLastError("Ключи не найдены в Web.config (OpenRouterApiKeys пуст).", jobId);
+                SetLastError("Переменная среды OPENROUTER_API_KEYS не настроена или пуста.", jobId);
                 return "";
             }
 
