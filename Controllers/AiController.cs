@@ -202,6 +202,7 @@ namespace TutorAiSystem.Controllers
                 string title = code == "ai_exact_core" ? "ИИ создал условие → точное математическое ядро"
                     : code == "ai_legacy_local" ? "ИИ создал условие → локальный решатель и проверка"
                     : code == "ai_legacy_models" ? "ИИ создал условие → проверка legacy-конвейером"
+                    : code == "local_template_exact_core" ? "Локальный шаблон → точное математическое ядро"
                     : code == "local_template" ? "Локальный шаблонный движок"
                     : code == "local_exact_fallback" ? "Локальный резервный генератор уравнений"
                     : "Источник не классифицирован";
@@ -430,15 +431,8 @@ namespace TutorAiSystem.Controllers
                 if (request.SelectedTopicIds != null && request.SelectedTopicIds.Count > 15)
                     return BadRequest("Нельзя выбрать более 15 тем одновременно в один урок.");
 
-                if (!AiProviderService.HasKeys)
-                {
-                    return Ok(new
-                    {
-                        jobId = (string)null,
-                        immediateError = "Не настроены API-ключи. Добавьте OpenRouterApiKeys в Web.config."
-                    });
-                }
-
+                // Local deterministic generators remain available when the AI provider
+                // is temporarily unavailable or no API credentials are configured.
                 DatabaseService.CleanupOldJobs(2);
 
                 string jobId = Guid.NewGuid().ToString("N");
@@ -475,10 +469,11 @@ namespace TutorAiSystem.Controllers
 
             if (t.Contains("trig-eq") || t == "alg-07-powers" || t == "alg-08-inequalities") return false;
 
-            return (t.Contains("eq") && !t.Contains("quad-eq")) || t.Contains("ineq") || t.Contains("systems") ||
-                   t.Contains("nat-ops") || t.Contains("dec-ops") || t.Contains("fract-") ||
-                   t.Contains("powers") || t.Contains("roots") || t.Contains("radicals") ||
-                   t.Contains("log-calc") || t.Contains("proportions") || t.Contains("rational-ops");
+            // CAS is an equation/inequality solver, not a general arithmetic-task verifier.
+            // Routing arithmetic, rounding, powers, roots and proportions through it rejects
+            // otherwise valid deterministic template tasks and unnecessarily invokes AI.
+            return (t.Contains("eq") && !t.Contains("quad-eq")) ||
+                   t.Contains("ineq") || t.Contains("systems");
         }
 
         private static bool IsExactEquationTask(string topicId, string question, MathCoreResult result, string difficulty = null)
@@ -1322,10 +1317,9 @@ namespace TutorAiSystem.Controllers
 
                 foreach (var plan in basePlans)
                 {
-                    // Migrated equation topics deliberately bypass the deterministic template bank.
-                    // AI supplies only the condition; the exact core owns the answer and proof.
-                    if (!MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId) &&
-                        MathTemplateEngine.SupportsTopic(plan.TopicId))
+                    // Try a registered deterministic generator first, including strict equation topics.
+                    // Strict topics are accepted only after independent exact-core verification.
+                    if (MathTemplateEngine.SupportsTopic(plan.TopicId))
                     {
                         int needed = plan.Count;
                         int attempts = 0;
@@ -1337,8 +1331,23 @@ namespace TutorAiSystem.Controllers
                         while (needed > 0 && attempts < maxAttempts)
                         {
                             attempts++;
-                            var model = MathTemplateEngine.Generate(plan.TopicId, plan.Difficulty);
-                            if (model == null || string.IsNullOrWhiteSpace(model.TemplateId)) continue;
+                            GeneratedMathModel model;
+                            try
+                            {
+                                model = MathTemplateEngine.Generate(plan.TopicId, plan.Difficulty);
+                            }
+                            catch (Exception ex)
+                            {
+                                MathGenerationDiagnostics.Write(jobId, "local_template_error",
+                                    plan.TopicId + " | " + plan.Difficulty + " | " + ex.GetType().Name + ": " + ex.Message);
+                                continue;
+                            }
+                            if (model == null || string.IsNullOrWhiteSpace(model.TemplateId))
+                            {
+                                MathGenerationDiagnostics.Write(jobId, "local_template_rejected",
+                                    plan.TopicId + " | " + plan.Difficulty + " | empty model or TemplateId");
+                                continue;
+                            }
 
                             if (!string.Equals((model.Difficulty ?? "").Trim(), (plan.Difficulty ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
                                 continue;
@@ -1359,7 +1368,7 @@ namespace TutorAiSystem.Controllers
                                 if (MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId))
                                 {
                                     var mathCore = MathCorePipeline.ProcessExactEquation(model.QuestionLatex);
-                                    if (IsExactEquationTask(plan.TopicId, model.QuestionLatex, mathCore))
+                                    if (IsExactEquationTask(plan.TopicId, model.QuestionLatex, mathCore, plan.Difficulty))
                                     {
                                         model.AnswerLatex = mathCore.Answer;
                                         model.SolutionLatex = mathCore.Solution;
@@ -1423,8 +1432,11 @@ namespace TutorAiSystem.Controllers
                                         Answer = LatexSanitizer.SanitizeAnswer(model.AnswerLatex),
                                         Grade = plan.StudentGrade > 0 ? plan.StudentGrade : targetGrade,
                                         StructuredSolution = structuredSol,
-                                        GenerationMethod = "local_template",
-                                        GenerationDetails = "Условие и решение сформированы локальным MathTemplateEngine по алгоритмическому шаблону с параметрами; вызов ИИ для этой задачи не использовался. После генерации проверены соответствие теме, LaTeX и структура решения; математическая проверка выполняется локальным ядром/CAS там, где она предусмотрена для темы. Это не копия готовой записи из task_bank.json."
+                                        GenerationMethod = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId)
+                                            ? "local_template_exact_core" : "local_template",
+                                        GenerationDetails = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId)
+                                            ? "Условие создано локальным MathTemplateEngine. Ответ и решение независимо получены точным MathCorePipeline; проверены соответствие теме, сложность, корректность и структура решения. ИИ и CAS не использовались."
+                                            : "Условие, ответ и структурированное решение созданы локальным MathTemplateEngine по тематическому алгоритмическому шаблону; ИИ для этой задачи не использовался. Проверены соответствие теме, уровень сложности, LaTeX и структура решения. CAS применяется только к уравнениям/неравенствам, которые он действительно поддерживает. Это не копия записи из task_bank.json."
                                     });
                                     needed--;
                                 }
@@ -1498,11 +1510,14 @@ namespace TutorAiSystem.Controllers
 
                     if (!roundPlans.Any()) break;
 
-                    UpdateJobProgress(job, Math.Min(85, 15 + (currentRound - 1) * 25), $"Раунд {currentRound}: составление условий задач генераторами...");
+                    UpdateJobProgress(job, Math.Min(84, 16 + (currentRound - 1) * 25),
+                        $"Раунд {currentRound}: подготовка недостающих условий...");
 
                     int roundRequested = roundPlans.Sum(p => p.Count);
 
                     var pool = await GenerateCandidatePoolAsync(roundPlans, targetGrade, roundRequested, jobId);
+                    UpdateJobProgress(job, Math.Min(86, 24 + (currentRound - 1) * 25),
+                        $"Раунд {currentRound}: получено кандидатов — {pool.Count}; математическая проверка...");
                     if (AiProviderService.IsDailyLimitReached(jobId)) break;
                     var candidates = ApplyStructuralDiversityFilter(pool, roundPlans);
 
