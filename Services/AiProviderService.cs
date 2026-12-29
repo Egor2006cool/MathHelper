@@ -418,28 +418,19 @@ namespace TutorAiSystem.Services
 
         private static List<string> LoadApiKeys()
         {
-            try
-            {
-                string configured = ConfigurationManager.AppSettings["OpenRouterApiKeys"];
-                if (string.IsNullOrWhiteSpace(configured))
-                {
-                    configured = Environment.GetEnvironmentVariable("OPENROUTER_API_KEYS");
-                }
+            // API credentials must come only from the host process environment.
+            // Never read them from tracked application configuration.
+            string configured = Environment.GetEnvironmentVariable("OPENROUTER_API_KEYS");
 
-                if (string.IsNullOrWhiteSpace(configured))
-                    return new List<string>();
-
-                return configured
-                    .Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(x => x.Trim())
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Distinct()
-                    .ToList();
-            }
-            catch
-            {
+            if (string.IsNullOrWhiteSpace(configured))
                 return new List<string>();
-            }
+
+            return configured
+                .Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => x.Trim())
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
         }
     }
 }

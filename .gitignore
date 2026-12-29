@@ -22,3 +22,10 @@ x86/
 *.tmp
 *.bak
 *.cache
+
+# Local secrets and environment files (never commit credentials)
+.env
+.env.*
+!.env.example
+*.secrets
+secrets.*
