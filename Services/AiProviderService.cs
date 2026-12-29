@@ -425,10 +425,10 @@ namespace TutorAiSystem.Services
                 consecutiveEmptyResponses++;
                 MathGenerationDiagnostics.Write(jobId, "ai_model_empty",
                     "model=" + model + "; consecutive=" + consecutiveEmptyResponses);
-                if (consecutiveEmptyResponses >= 2)
+                if (consecutiveEmptyResponses >= Models.Length)
                 {
                     MathGenerationDiagnostics.Write(jobId, "ai_cascade_stop",
-                        "Two consecutive model calls produced no usable response; remaining models skipped.");
+                        "Every configured model was tried once (plus at most one bounded 429 retry); no usable response was returned.");
                     break;
                 }
             }
