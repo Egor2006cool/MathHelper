@@ -1244,7 +1244,8 @@ namespace TutorAiSystem.Controllers
                     ? request.RequestedTaskCount
                     : ExtractTaskCount(request.TeacherPrompt);
 
-                int totalRequested = Math.Min(Math.Max(rawRequested, 1), 32);
+                // Keep requests practical while allowing substantially larger lessons than the old 32-task cap.
+                int totalRequested = Math.Min(Math.Max(rawRequested, 1), 100);
                 int studentId = request.StudentId ?? 0;
 
                 var studentProfile = AdaptivePlanningService.LoadStudent(studentId);
@@ -1473,11 +1474,12 @@ namespace TutorAiSystem.Controllers
                     return;
                 }
 
-                const int MAX_PIPELINE_ROUNDS = 8;
+                int maxPipelineRounds = Math.Max(8,
+                    (int)Math.Ceiling(totalRequested / (double)TASKS_PER_AI_CALL) + 2);
                 int currentRound = 1;
                 int roundsWithoutProgress = 0;
 
-                while (approvedTasks.Count < totalRequested && currentRound <= MAX_PIPELINE_ROUNDS)
+                while (approvedTasks.Count < totalRequested && currentRound <= maxPipelineRounds)
                 {
                     int approvedBeforeRound = approvedTasks.Count;
                     var currentApprovedCounts = approvedTasks
