@@ -103,10 +103,10 @@ namespace TutorAiSystem.Services
     {
         public static readonly string[] Models = new[]
         {
-            "qwen/qwen3.8-27b:free",
             "nvidia/nemotron-3.5-lightning:free",
-            "liquid/lfm-2.5-2.6b:free",
-            "poolside/laguna-s-2.1:free"
+            "google/gemma-4-31b-it:free",
+            "z-ai/glm-5.3:free",
+            "openrouter/free"
         };
 
         private static readonly List<string> _keysList = LoadApiKeys();

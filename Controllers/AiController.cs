@@ -43,6 +43,27 @@ namespace TutorAiSystem.Controllers
         public int StudentId { get; set; }
         public string Message { get; set; }
         public List<FinalTaskDto> Tasks { get; set; } = new List<FinalTaskDto>();
+        public GenerationAuditDto GenerationAudit { get; set; }
+    }
+
+    public class GenerationAuditDto
+    {
+        public int RequestedCount { get; set; }
+        public int GeneratedCount { get; set; }
+        public string BankUsageSummary { get; set; }
+        public List<GenerationAuditEntryDto> Entries { get; set; } = new List<GenerationAuditEntryDto>();
+    }
+
+    public class GenerationAuditEntryDto
+    {
+        public string TaskId { get; set; }
+        public string Topic { get; set; }
+        public string Difficulty { get; set; }
+        public string OutcomeCode { get; set; }
+        public string OutcomeTitle { get; set; }
+        public string Details { get; set; }
+        public bool IsSuccessful { get; set; }
+        public int Count { get; set; } = 1;
     }
 
     public class TaskToClassify
@@ -126,6 +147,8 @@ namespace TutorAiSystem.Controllers
         public string Difficulty { get; set; }
         public int Grade { get; set; }
         public StructuredSolution StructuredSolution { get; set; }
+        public string GenerationMethod { get; set; }
+        public string GenerationDetails { get; set; }
     }
 
     [TutorAuthorize]
@@ -166,6 +189,94 @@ namespace TutorAiSystem.Controllers
         {
             return $"{(topicId ?? "").Trim().ToLowerInvariant()}|{NormalizeDifficultyKey(difficulty)}";
         }
+        private static GenerationAuditDto BuildGenerationAudit(string jobId, int requestedCount,
+            List<SubTaskBatchPlan> quotaPlans, List<FinalTaskDto> approvedTasks, int rounds)
+        {
+            var tasks = approvedTasks ?? new List<FinalTaskDto>();
+            var plans = quotaPlans ?? new List<SubTaskBatchPlan>();
+            var audit = new GenerationAuditDto { RequestedCount = requestedCount, GeneratedCount = tasks.Count };
+
+            foreach (var task in tasks)
+            {
+                string code = task.GenerationMethod ?? "unknown";
+                string title = code == "ai_exact_core" ? "ИИ создал условие → точное математическое ядро"
+                    : code == "ai_legacy_local" ? "ИИ создал условие → локальный решатель и проверка"
+                    : code == "ai_legacy_models" ? "ИИ создал условие → проверка legacy-конвейером"
+                    : code == "local_template" ? "Локальный шаблонный движок"
+                    : code == "local_exact_fallback" ? "Локальный резервный генератор уравнений"
+                    : "Источник не классифицирован";
+                audit.Entries.Add(new GenerationAuditEntryDto {
+                    TaskId = task.TaskId, Topic = task.Topic, Difficulty = task.Difficulty,
+                    OutcomeCode = code, OutcomeTitle = title,
+                    Details = task.GenerationDetails ?? "Подробности происхождения для этой задачи не записаны.",
+                    IsSuccessful = true, Count = 1
+                });
+            }
+
+            string lastError = AiProviderService.GetLastError(jobId);
+            if (!string.IsNullOrWhiteSpace(lastError) && lastError.Length > 700)
+                lastError = lastError.Substring(0, 700) + "...";
+
+            foreach (var plan in plans)
+            {
+                if (plan == null || plan.Count <= 0) continue;
+                string key = BuildQuotaKey(plan.TopicId, plan.Difficulty);
+                int have = tasks.Count(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), key, StringComparison.OrdinalIgnoreCase));
+                int missing = Math.Max(0, plan.Count - have);
+                if (missing == 0) continue;
+
+                bool strict = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId);
+                var reasons = new List<string> {
+                    "По теме и уровню запрошено " + plan.Count + " заданий; принято " + have +
+                    "; не сформировано " + missing + ". Каждое условие должно пройти все проверки до публикации."
+                };
+                if (AiProviderService.IsDailyLimitReached(jobId))
+                    reasons.Add("OpenRouter сообщил о достижении суточного лимита. После этого система прекращает перебор моделей, поэтому оставшиеся условия не были получены.");
+                else if (!string.IsNullOrWhiteSpace(lastError))
+                {
+                    if (lastError.IndexOf("HTTP 404", StringComparison.OrdinalIgnoreCase) >= 0)
+                        reasons.Add("Последняя зарегистрированная ошибка OpenRouter — HTTP 404: идентификатор модели или маршрут провайдера не найден. Это могло сократить пул условий, но не доказывает недоступность всех моделей. Последняя ошибка: " + lastError);
+                    else if (lastError.IndexOf("HTTP 401", StringComparison.OrdinalIgnoreCase) >= 0 || lastError.IndexOf("HTTP 403", StringComparison.OrdinalIgnoreCase) >= 0)
+                        reasons.Add("Последняя зарегистрированная ошибка OpenRouter связана с авторизацией/доступом (HTTP 401/403); условия от этого вызова не поступили. Последняя ошибка: " + lastError);
+                    else if (lastError.IndexOf("HTTP 429", StringComparison.OrdinalIgnoreCase) >= 0)
+                        reasons.Add("OpenRouter ограничил частоту запросов (HTTP 429); повторные попытки не обеспечили нужный резерв условий. Последняя ошибка: " + lastError);
+                    else
+                        reasons.Add("При обращении к ИИ зарегистрирована ошибка: " + lastError);
+                }
+                else
+                    reasons.Add("Отдельной ошибки API для этой квоты не зафиксировано. Вероятная причина — после фильтрации не осталось достаточного количества новых условий, соответствующих теме, уровню сложности и требованиям к разнообразию.");
+
+                if (strict)
+                    reasons.Add("Для этой темы включён строгий математический конвейер: ИИ возвращает только условие уравнения допустимой формы; локальное ядро самостоятельно решает его и проверяет соответствие теме, степень, сложность и структуру решения. Любое условие, не прошедшее хотя бы один этап, отклоняется. Подмена решения ответом CAS или другой ИИ-модели запрещена.");
+                else
+                    reasons.Add("Тема пока не переведена на строгий конвейер точного ядра. После генерации условия проходят фильтры структуры и повторов, затем legacy-конвейер: локальный решатель/CAS, независимые решатели, судьи решений, проверка темы и структуры решения. Если результат не получает достаточного подтверждения или нарушает проверку, задание не публикуется.");
+
+                if (!strict && plan.TemplateExamples != null && plan.TemplateExamples.Any())
+                    reasons.Add("Банк передавался ИИ только как набор эталонных примеров структуры и сложности. В инструкции прямо запрещено копировать формулировки и просто менять числа; примеры не считаются готовыми заданиями.");
+                else if (!strict)
+                    reasons.Add("Для этой квоты не было доступных эталонных примеров из банка; генератор опирался на описание темы и критерии сложности.");
+
+                reasons.Add("Раундов конвейера: " + Math.Max(0, rounds - 1) +
+                    ". Недостающие задания не подменялись задачами другой темы или сложности.");
+                audit.Entries.Add(new GenerationAuditEntryDto {
+                    Topic = plan.SubTopic, Difficulty = plan.Difficulty, OutcomeCode = "not_generated",
+                    OutcomeTitle = "Не сформировано", Details = string.Join("\n\n", reasons),
+                    IsSuccessful = false, Count = missing
+                });
+            }
+
+            bool bankUsed = plans.Any(p => p != null && !MathCoreTopicPolicy.IsStrictEquationTopic(p.TopicId) &&
+                p.TemplateExamples != null && p.TemplateExamples.Any());
+            bool localTemplates = tasks.Any(t => string.Equals(t.GenerationMethod, "local_template", StringComparison.OrdinalIgnoreCase));
+            audit.BankUsageSummary = bankUsed
+                ? "Банк использовался только как справочник примеров для ИИ. Запрос запрещает копировать образцы и менять в них только числа; происхождение каждой принятой задачи указано отдельно. "
+                : "Эталонные примеры из банка в этой генерации не использовались. ";
+            audit.BankUsageSummary += localTemplates
+                ? "Часть задач создана MathTemplateEngine по алгоритмическим шаблонам; это отдельный источник, не копия записи из task_bank.json."
+                : "В текущем конвейере нет отдельного режима копирования готовой записи из банка с заменой чисел.";
+            return audit;
+        }
+
 
         private static void UpdateJobProgress(
             DurableJobEntity job,
@@ -1310,7 +1421,9 @@ namespace TutorAiSystem.Controllers
                                         Solution = LatexSanitizer.SanitizeSolution(model.SolutionLatex),
                                         Answer = LatexSanitizer.SanitizeAnswer(model.AnswerLatex),
                                         Grade = plan.StudentGrade > 0 ? plan.StudentGrade : targetGrade,
-                                        StructuredSolution = structuredSol
+                                        StructuredSolution = structuredSol,
+                                        GenerationMethod = "local_template",
+                                        GenerationDetails = "Условие и решение сформированы локальным MathTemplateEngine по алгоритмическому шаблону с параметрами; вызов ИИ для этой задачи не использовался. После генерации проверены соответствие теме, LaTeX и структура решения; математическая проверка выполняется локальным ядром/CAS там, где она предусмотрена для темы. Это не копия готовой записи из task_bank.json."
                                     });
                                     needed--;
                                 }
@@ -1339,7 +1452,8 @@ namespace TutorAiSystem.Controllers
                     {
                         StudentId = studentId,
                         Message = $"Сформировано {approvedTasks.Count} заданий детерминированным ядром. Готово к уроку.",
-                        Tasks = approvedTasks
+                        Tasks = approvedTasks,
+                        GenerationAudit = BuildGenerationAudit(jobId, totalRequested, quotaPlans, approvedTasks, 1)
                     };
 
                     UpdateJobProgress(job, 100, "Завершено математическим движком!", isCompleted: true, result: instantResult);
@@ -1452,7 +1566,9 @@ namespace TutorAiSystem.Controllers
                             TopicId = cand.TopicId,
                             Difficulty = cand.Difficulty,
                             Grade = cand.Grade > 0 ? cand.Grade : targetGrade,
-                            StructuredSolution = exactCore.StructuredSolution
+                            StructuredSolution = exactCore.StructuredSolution,
+                            GenerationMethod = "ai_exact_core",
+                            GenerationDetails = "ИИ использовался только для составления условия. Локальное точное математическое ядро самостоятельно выполнило решение и построило структурированное объяснение; затем проверены допустимая форма уравнения, соответствие теме и сложности, корректность LaTeX и структура решения. Ответ и решение не принимались от ИИ."
                         });
                     }
 
@@ -1710,7 +1826,11 @@ namespace TutorAiSystem.Controllers
                                             TopicId = cand.TopicId,
                                             Difficulty = cand.Difficulty,
                                             Grade = targetGrade,
-                                            StructuredSolution = structuredSol
+                                            StructuredSolution = structuredSol,
+                                            GenerationMethod = casSolvers.ContainsKey(cand.TaskId) ? "ai_legacy_local" : "ai_legacy_models",
+                                            GenerationDetails = casSolvers.ContainsKey(cand.TaskId)
+                                                ? "ИИ сформировал условие. Кандидат решения был получен локальным MathCorePipeline/CAS, после чего прошёл проверки и арбитраж legacy-конвейера. Эта тема пока не переведена на строгую политику точного ядра; поэтому данный маршрут не равнозначен строгой схеме «ИИ только условие, ядро полностью решает и доказывает»."
+                                                : "ИИ сформировал условие и кандидаты решения. Решение прошло независимый legacy-конвейер решателей, судей, тематической классификации и проверки структуры. Эта тема пока не переведена на строгую политику точного ядра; результат не является автономным доказательством локального ядра."
                                         });
                                     }
 
@@ -1783,7 +1903,9 @@ namespace TutorAiSystem.Controllers
                             TopicId = quotaPlan.TopicId,
                             Difficulty = quotaPlan.Difficulty,
                             Grade = quotaPlan.StudentGrade > 0 ? quotaPlan.StudentGrade : targetGrade,
-                            StructuredSolution = exact.StructuredSolution
+                            StructuredSolution = exact.StructuredSolution,
+                            GenerationMethod = "local_exact_fallback",
+                            GenerationDetails = "ИИ не обеспечил всю квоту, поэтому для линейной темы использован резервный ExactLinearEquationFallbackGenerator. Он самостоятельно создал новое условие; MathCorePipeline решил уравнение и прошёл проверки темы, сложности и структуры решения. Это локальная резервная генерация, а не копирование задания из банка с заменой чисел."
                         });
                         acceptedFallback++;
                         structureCounts[fingerprint] = sameShape + 1;
@@ -1871,6 +1993,7 @@ namespace TutorAiSystem.Controllers
                     };
                 }
 
+                finalResult.GenerationAudit = BuildGenerationAudit(jobId, totalRequested, quotaPlans, approvedTasks, currentRound);
                 MathGenerationDiagnostics.Write(jobId, "job_summary", "requested=" + totalRequested + "; approved=" + approvedTasks.Count + "; rounds=" + currentRound);
                 UpdateJobProgress(
                     job,

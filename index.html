@@ -198,7 +198,12 @@
                     <div style="margin-bottom: 10px;">
                         <span id="status-text" class="status-badge" style="display: none;">Предпросмотр пула</span>
                     </div>
+                    <div id="generation-result-tabs" style="display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap;">
+                        <button type="button" class="tab-btn active" id="btn-generation-tasks" onclick="switchGenerationResultTab('tasks')">🧮 Задания</button>
+                        <button type="button" class="tab-btn" id="btn-generation-audit" onclick="switchGenerationResultTab('audit')">🧭 Путь генерации</button>
+                    </div>
                     <div class="task-card" id="response-content"></div>
+                    <div class="task-card" id="generation-audit-content" style="display: none; padding: 18px; margin-bottom: 12px;"></div>
 
                     <div class="review-controls" id="review-controls" style="display: none; gap: 10px; flex-wrap: wrap;">
                         <button class="btn-reject" onclick="sendRequest()">🔄 Переделать</button>

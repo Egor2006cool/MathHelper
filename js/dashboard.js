@@ -1,6 +1,8 @@
 ﻿let allCurriculumTopics = [];
 let rawGeneratedTasks = [];
 let incomingGeneratedTasks = [];
+let currentGenerationAudit = null;
+let incomingGenerationAudit = null;
 let students = [];
 let currentStudentId = null;
 let currentSubject = 'algebra';
@@ -16,6 +18,74 @@ let currentStudentSubTab = 'topics';
 window.selectedTopicIds = new Set();
 // Хранилище: topicId -> { easy: number, medium: number, hard: number }
 window.selectedTopicMap = new Map();
+function switchGenerationResultTab(tab) {
+    const tasks = document.getElementById('response-content');
+    const audit = document.getElementById('generation-audit-content');
+    const tasksButton = document.getElementById('btn-generation-tasks');
+    const auditButton = document.getElementById('btn-generation-audit');
+    if (!tasks || !audit) return;
+    const showAudit = tab === 'audit';
+    tasks.style.display = showAudit ? 'none' : 'block';
+    audit.style.display = showAudit ? 'block' : 'none';
+    if (tasksButton) tasksButton.className = showAudit ? 'tab-btn' : 'tab-btn active';
+    if (auditButton) auditButton.className = showAudit ? 'tab-btn active' : 'tab-btn';
+}
+
+function renderGenerationAudit(auditData) {
+    const container = document.getElementById('generation-audit-content');
+    if (!container) return;
+    const audit = auditData || currentGenerationAudit;
+    if (!audit) {
+        container.innerHTML = '<div style="color:var(--text-muted);">Для этой генерации подробный маршрут ещё не записывался.</div>';
+        return;
+    }
+    const requested = audit.RequestedCount ?? audit.requestedCount ?? 0;
+    const generated = audit.GeneratedCount ?? audit.generatedCount ?? 0;
+    const entries = audit.Entries || audit.entries || [];
+    const bankNote = audit.BankUsageSummary || audit.bankUsageSummary || '';
+    const failed = entries.filter(x => !(x.IsSuccessful ?? x.isSuccessful));
+    let html = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
+        '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;"><div style="font-size:11px;color:#475569;">Запрошено</div><b style="font-size:22px;">' + requested + '</b></div>' +
+        '<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 16px;"><div style="font-size:11px;color:#475569;">Сформировано</div><b style="font-size:22px;">' + generated + '</b></div>' +
+        '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px 16px;"><div style="font-size:11px;color:#475569;">Не сформировано</div><b style="font-size:22px;">' + failed.reduce((sum, x) => sum + (x.Count ?? x.count ?? 1), 0) + '</b></div></div>';
+    if (bankNote) html += '<div style="padding:12px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;margin-bottom:16px;line-height:1.55;"><b>Как использовался банк заданий</b><div style="margin-top:4px;">' + escapeHtml(bankNote) + '</div></div>';
+    if (!entries.length) html += '<div style="color:var(--text-muted);">Подробных записей о задачах нет.</div>';
+    else {
+        html += '<div style="display:flex;flex-direction:column;gap:10px;">';
+        entries.forEach((entry, index) => {
+            const ok = entry.IsSuccessful ?? entry.isSuccessful;
+            const count = entry.Count ?? entry.count ?? 1;
+            const title = entry.OutcomeTitle || entry.outcomeTitle || (ok ? 'Задание сформировано' : 'Не сформировано');
+            const topic = entry.Topic || entry.topic || 'Тема не определена';
+            const difficulty = entry.Difficulty || entry.difficulty || '';
+            const details = entry.Details || entry.details || 'Причина не записана.';
+            const taskId = entry.TaskId || entry.taskId || '';
+            const background = ok ? '#f8fafc' : '#fff7ed';
+            const border = ok ? '#e2e8f0' : '#fdba74';
+            html += '<article style="padding:13px 15px;border:1px solid ' + border + ';border-radius:10px;background:' + background + ';">' +
+                '<div style="display:flex;gap:8px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;"><b>' +
+                (ok ? '№' + (index + 1) + ' · ' : '') + escapeHtml(title) + '</b><span style="font-size:11px;font-weight:700;color:' +
+                (ok ? '#166534' : '#9a3412') + ';">' + (ok ? 'СФОРМИРОВАНО' : 'НЕУДАЧА · ' + count + ' шт.') + '</span></div>' +
+                '<div style="font-size:12px;color:var(--text-muted);margin:5px 0 8px;">' + escapeHtml(topic) +
+                (difficulty ? ' · ' + escapeHtml(difficulty) : '') + (taskId ? ' · ID: ' + escapeHtml(taskId) : '') + '</div>' +
+                '<div style="font-size:13px;line-height:1.6;white-space:pre-wrap;">' + escapeHtml(details) + '</div></article>';
+        });
+        html += '</div>';
+    }
+    container.innerHTML = html;
+}
+
+function mergeGenerationAudits(first, second) {
+    if (!first) return second || null;
+    if (!second) return first;
+    return {
+        RequestedCount: (first.RequestedCount ?? first.requestedCount ?? 0) + (second.RequestedCount ?? second.requestedCount ?? 0),
+        GeneratedCount: (first.GeneratedCount ?? first.generatedCount ?? 0) + (second.GeneratedCount ?? second.generatedCount ?? 0),
+        BankUsageSummary: [first.BankUsageSummary || first.bankUsageSummary, second.BankUsageSummary || second.bankUsageSummary].filter(Boolean).join('\n\n'),
+        Entries: (first.Entries || first.entries || []).concat(second.Entries || second.entries || [])
+    };
+}
+
 
 // Нормализация тем с бэкенда для защиты от любого регистра (PascalCase / camelCase)
 function setCurriculumTopics(rawTopics) {
@@ -1180,7 +1250,14 @@ function pollGenerationStatus(jobId) {
                 const diagnosticMessage = resultMessage || (isPartialStatus ? jobStatusText : "");
 
                 if (receivedTasks.length === 0) {
-                    alert(diagnosticMessage || "Не удалось сформировать задания.");
+                    currentGenerationAudit = result ? (result.GenerationAudit || result.generationAudit || null) : null;
+                    document.getElementById('response-container').style.display = 'block';
+                    renderGeneratedTasksView();
+                    renderGenerationAudit(currentGenerationAudit);
+                    switchGenerationResultTab('audit');
+                    document.getElementById('review-controls').style.display = 'none';
+                    document.getElementById('save-results-btn').style.display = 'none';
+                    if (!currentGenerationAudit) alert(diagnosticMessage || "Не удалось сформировать задания.");
                     return;
                 }
 
@@ -1202,6 +1279,7 @@ function pollGenerationStatus(jobId) {
                 }
 
                 incomingGeneratedTasks = receivedTasks;
+                incomingGenerationAudit = result ? (result.GenerationAudit || result.generationAudit || null) : null;
 
                 if (isPartialResult) {
                     alert(diagnosticMessage || `Сформировано только ${receivedTasks.length} заданий. Заказ выполнен не полностью.`);
@@ -1210,8 +1288,12 @@ function pollGenerationStatus(jobId) {
                 if (!rawGeneratedTasks || rawGeneratedTasks.length === 0) {
                     rawGeneratedTasks = incomingGeneratedTasks;
                     incomingGeneratedTasks = [];
+                    currentGenerationAudit = incomingGenerationAudit;
+                    incomingGenerationAudit = null;
                     document.getElementById('response-container').style.display = 'block';
                     renderGeneratedTasksView();
+                    renderGenerationAudit(currentGenerationAudit);
+                    switchGenerationResultTab('tasks');
                     document.getElementById('review-controls').style.display = 'flex';
                 } else {
                     showIncomingTasksBanner();
@@ -1292,10 +1374,14 @@ async function applySaveAndSwitchToNew() {
 
     rawGeneratedTasks = incomingGeneratedTasks;
     incomingGeneratedTasks = [];
+    currentGenerationAudit = incomingGenerationAudit;
+    incomingGenerationAudit = null;
 
     document.getElementById('incoming-tasks-banner').style.display = "none";
     document.getElementById('response-container').style.display = "block";
     renderGeneratedTasksView();
+    renderGenerationAudit(currentGenerationAudit);
+    switchGenerationResultTab('tasks');
     document.getElementById('review-controls').style.display = "flex";
     document.getElementById('save-results-btn').style.display = "none";
 
@@ -1318,9 +1404,12 @@ function applyAppendIncomingTasks() {
     // 2. Добавляем поступившие задачи
     rawGeneratedTasks = rawGeneratedTasks.concat(incomingGeneratedTasks);
     incomingGeneratedTasks = [];
+    currentGenerationAudit = mergeGenerationAudits(currentGenerationAudit, incomingGenerationAudit);
+    incomingGenerationAudit = null;
 
     document.getElementById('incoming-tasks-banner').style.display = "none";
     renderGeneratedTasksView();
+    renderGenerationAudit(currentGenerationAudit);
     acceptAndParseTasks();
 
     // 3. Восстанавливаем оценки в DOM
@@ -1421,6 +1510,7 @@ async function applySendRemainingAndIncomingToHW() {
 function dismissIncomingTasks() {
     if (confirm("Отклонить сгенерированные новые задания?")) {
         incomingGeneratedTasks = [];
+        incomingGenerationAudit = null;
         document.getElementById('incoming-tasks-banner').style.display = "none";
     }
 }
