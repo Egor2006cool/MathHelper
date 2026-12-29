@@ -1347,7 +1347,8 @@ namespace TutorAiSystem.Controllers
                             if (topicMeta == null || !ValidateSemanticContract(topicMeta, model, out _))
                                 continue;
 
-                            if (templateUsage.TryGetValue(model.TemplateId, out int usedCount) && usedCount >= maxSameTemplate)
+                            if (attempts <= maxAttempts / 2 &&
+                                templateUsage.TryGetValue(model.TemplateId, out int usedCount) && usedCount >= maxSameTemplate)
                                 continue;
 
                             string normQ = NormalizeForComparison(model.QuestionLatex);
@@ -2232,6 +2233,7 @@ namespace TutorAiSystem.Controllers
         {
             var all = new List<TaskCandidateDto>();
             int generatorId = 1;
+            int consecutiveEmptyBatches = 0;
             foreach (var plan in plans.Where(p => p != null && p.Count > 0))
             {
                 // One sequential model call per quota, requesting a controlled candidate reserve.
@@ -2248,9 +2250,19 @@ namespace TutorAiSystem.Controllers
                 };
                 var batch = await RunGeneratorAgentAsync(generatorPlan, generatorId++, jobId);
                 if (batch != null) all.AddRange(batch);
+                int returnedCount = batch == null ? 0 : batch.Count;
                 MathGenerationDiagnostics.Write(jobId, "ai_generation",
                     plan.TopicId + " | " + plan.Difficulty + " | requested=" + candidateTarget +
-                    " | returned=" + (batch == null ? 0 : batch.Count));
+                    " | returned=" + returnedCount);
+
+                consecutiveEmptyBatches = returnedCount == 0 ? consecutiveEmptyBatches + 1 : 0;
+                if (consecutiveEmptyBatches >= 2)
+                {
+                    MathGenerationDiagnostics.Write(jobId, "ai_generation_stop",
+                        "Two consecutive empty candidate batches; remaining AI topic calls skipped.");
+                    break;
+                }
+
                 if (AiProviderService.IsDailyLimitReached(jobId)) break;
             }
 
