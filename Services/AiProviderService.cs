@@ -298,6 +298,8 @@ namespace TutorAiSystem.Services
                         catch (Exception ex)
                         {
                             SetLastError($"Ошибка модели {model}: {ex.Message}", jobId);
+                            MathGenerationDiagnostics.Write(jobId, "api_error",
+                                "model=" + model + "; exception=" + ex.GetType().Name);
                             return new ModelCallResult { Text = "", StatusCode = null };
                         }
                     }
@@ -326,6 +328,7 @@ namespace TutorAiSystem.Services
             }
 
             int minuteLimitRetries = 0;
+            int consecutiveEmptyResponses = 0;
             for (int step = 0; step < Models.Length; step++)
             {
                 string model = Models[(preferredModelOffset + step) % Models.Length];
@@ -399,6 +402,8 @@ namespace TutorAiSystem.Services
                         catch (Exception ex)
                         {
                             SetLastError($"Сетевая ошибка при вызове {model}: {ex.Message}", jobId);
+                            MathGenerationDiagnostics.Write(jobId, "api_error",
+                                "model=" + model + "; exception=" + ex.GetType().Name);
                             return new ModelCallResult { Text = "", StatusCode = (HttpStatusCode?)null };
                         }
                     }
@@ -406,11 +411,24 @@ namespace TutorAiSystem.Services
 
                 if (!string.IsNullOrWhiteSpace(textResult)) return textResult;
                 if (IsDailyLimitReached(jobId)) return "";
-                if (!string.IsNullOrWhiteSpace(jobId) && GetLastError(jobId).Contains("HTTP 429") && minuteLimitRetries < 2)
+
+                if (!string.IsNullOrWhiteSpace(jobId) &&
+                    GetLastError(jobId).IndexOf("HTTP 429", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    minuteLimitRetries < 1)
                 {
                     minuteLimitRetries++;
-                    step--; // retry this model after Retry-After instead of cascading to another model.
+                    step--; // one bounded retry after Retry-After; do not loop indefinitely on rate limits.
                     continue;
+                }
+
+                consecutiveEmptyResponses++;
+                MathGenerationDiagnostics.Write(jobId, "ai_model_empty",
+                    "model=" + model + "; consecutive=" + consecutiveEmptyResponses);
+                if (consecutiveEmptyResponses >= 2)
+                {
+                    MathGenerationDiagnostics.Write(jobId, "ai_cascade_stop",
+                        "Two consecutive model calls produced no usable response; remaining models skipped.");
+                    break;
                 }
             }
             return "";
