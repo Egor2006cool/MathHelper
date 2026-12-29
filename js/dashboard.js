@@ -18,18 +18,22 @@ let currentStudentSubTab = 'topics';
 window.selectedTopicIds = new Set();
 // Хранилище: topicId -> { easy: number, medium: number, hard: number }
 window.selectedTopicMap = new Map();
-function switchGenerationResultTab(tab) {
+window.switchGenerationResultTab = function (tab) {
     const tasks = document.getElementById('response-content');
     const audit = document.getElementById('generation-audit-content');
     const tasksButton = document.getElementById('btn-generation-tasks');
     const auditButton = document.getElementById('btn-generation-audit');
-    if (!tasks || !audit) return;
+    if (!tasks || !audit) {
+        console.warn('Generation result tabs are unavailable in the current view.');
+        return;
+    }
     const showAudit = tab === 'audit';
     tasks.style.display = showAudit ? 'none' : 'block';
     audit.style.display = showAudit ? 'block' : 'none';
     if (tasksButton) tasksButton.className = showAudit ? 'tab-btn' : 'tab-btn active';
     if (auditButton) auditButton.className = showAudit ? 'tab-btn active' : 'tab-btn';
-}
+    if (showAudit) renderGenerationAudit(currentGenerationAudit);
+};
 
 function renderGenerationAudit(auditData) {
     const container = document.getElementById('generation-audit-content');
