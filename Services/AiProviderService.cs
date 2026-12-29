@@ -147,13 +147,13 @@ namespace TutorAiSystem.Services
                 if (response.Headers.RetryAfter != null)
                 {
                     if (response.Headers.RetryAfter.Delta.HasValue)
-                        return (int)Math.Max(1000, Math.Min(60000, response.Headers.RetryAfter.Delta.Value.TotalMilliseconds));
+                        return (int)Math.Max(1000, Math.Min(10000, response.Headers.RetryAfter.Delta.Value.TotalMilliseconds));
                     if (response.Headers.RetryAfter.Date.HasValue)
-                        return (int)Math.Max(1000, Math.Min(60000, (response.Headers.RetryAfter.Date.Value - DateTimeOffset.UtcNow).TotalMilliseconds));
+                        return (int)Math.Max(1000, Math.Min(10000, (response.Headers.RetryAfter.Date.Value - DateTimeOffset.UtcNow).TotalMilliseconds));
                 }
             }
             catch { }
-            return 15000;
+            return 4000;
         }
 
         public static void SetLastError(string error, string jobId = null)
@@ -182,7 +182,8 @@ namespace TutorAiSystem.Services
 
             return new HttpClient(handler)
             {
-                Timeout = TimeSpan.FromSeconds(35)
+                // Bound each provider attempt so one unavailable free model cannot pin the job at 15% for minutes.
+                Timeout = TimeSpan.FromSeconds(12)
             };
         }
 
