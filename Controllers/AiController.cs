@@ -2336,8 +2336,19 @@ namespace TutorAiSystem.Controllers
                     if (groupApproved.Count >= candidateLimit) break;
                 }
 
-                // Do not refill with repeated structures: a thin but diverse pool is
-                // preferable to a quota filled by numeric copies of one template.
+                // Diversity is a preference, not a hard quota ceiling. First keep distinct
+                // structures, then refill from other unique questions if the diverse pool is thin.
+                // This prevents one common structure from reducing a requested 10-task quota to 1-2.
+                if (groupApproved.Count < candidateLimit)
+                {
+                    foreach (var task in group)
+                    {
+                        string identity = task.TaskId ?? NormalizeForComparison(task.Question);
+                        if (!selectedIds.Add(identity)) continue;
+                        groupApproved.Add(task);
+                        if (groupApproved.Count >= candidateLimit) break;
+                    }
+                }
                 approved.AddRange(groupApproved);
             }
 
