@@ -161,8 +161,8 @@ namespace TutorAiSystem.Services
                 "Rounding must not be routed through the equation-only CAS verifier.", failures);
             Assert(!AiController.IsCasApplicableTopic("math-05-powers"),
                 "Powers must not be routed through the equation-only CAS verifier.", failures);
-            Assert(AiController.IsCasApplicableTopic("alg-08-inequalities"),
-                "Inequality topics must retain the supported CAS verification route.", failures);
+            Assert(AiController.IsCasApplicableTopic("alg-09-quadratic-ineq"),
+                "Quadratic inequality topics must retain the supported CAS verification route.", failures);
 
             foreach (string topicId in new[] { "math-05-nat-ops", "math-05-rounding", "math-05-powers" })
             {
