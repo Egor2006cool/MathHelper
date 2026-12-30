@@ -25,3 +25,9 @@ If a credential is found:
 - Do not paste it into chat, issues, or logs.
 - Preserve a private backup before rewriting history.
 - Do not bypass provider rate limits, suspensions, or security controls by switching credentials.
+
+## Automated history rewrite utility
+
+The Windows utility is tools/Rewrite-GitHistory.cmd. It requires Gitleaks and git-filter-repo on PATH. It works from separate mirror clones and leaves the selected local working folder, its uncommitted changes, and stashes untouched. It creates a private backup, replaces only values detected by Gitleaks, rescans before pushing, and cancels if the remote refs changed during the operation.
+
+The utility rewrites remote branches and tags only. GitHub pull-request refs, cached pages, forks, and existing clones may retain old objects. The backup itself contains the old secret-bearing history; never publish it.
