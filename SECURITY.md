@@ -1,56 +1,27 @@
-# Secret configuration
+# Repository security
 
-## OpenRouter API keys
+## Credential handling
 
-OpenRouter credentials are intentionally not stored in `Web.config`, source files,
-or this repository. The application reads them only from the process environment
-variable `OPENROUTER_API_KEYS`.
+- Never place provider keys in source files, tracked configuration, screenshots, issue comments, or diagnostic logs.
+- For local IIS Express development, run tools/Manage-OpenRouterKeys.cmd. It stores up to five OpenRouter keys in App_Data/Secrets/openrouter.keys.dpapi, encrypted with Windows DPAPI for the current Windows user.
+- The application prefers the protected file over OPENROUTER_API_KEYS. If the protected file exists but cannot be decrypted, it deliberately does not fall back to an older environment variable.
+- Restart the application after changing the local key store.
+- The DPAPI file is bound to the Windows user context. Do not copy it to another Windows account or a hosted server. Hosted deployments should inject secrets through the host's protected environment/secret store.
+- The desktop key manager is intended for local IIS Express running under the same Windows account that launches the manager. Do not expose the local App_Data folder or credential manager to the public internet.
 
-The variable may contain one or more keys separated by commas, semicolons, or
-newlines. Do not put real keys in this document, source control, screenshots,
-issue reports, or chat messages.
+## History audit and cleanup
 
-### Local development (Windows / Visual Studio)
+1. The Secret Scan GitHub Actions workflow checks the complete fetched history of refs available to the checkout. The Gitleaks configuration adds an OpenRouter key pattern to the built-in rules.
+2. Before making the repository public, run Gitleaks against all refs and inspect the findings without copying secret values into reports or chat.
+3. Revoke every exposed credential independently of history cleanup. A force-push does not invalidate a credential.
+4. Rewriting history requires a private mirror backup and a separate rewrite clone. The backup retains the old secrets and must never be published or shared.
+5. A successful scan is not proof that no unknown/custom token format exists. Review provider-specific formats and any Gitleaks findings.
+6. GitHub may retain pull-request refs, cached commit pages, forks, and existing clones. A force-push does not erase those copies. Re-clone working copies after a rewrite; contact GitHub Support for cached sensitive-data removal when necessary.
 
-In PowerShell, set the variable for your Windows user (replace the placeholder
-locally; do not paste a real value into a command shared with anyone):
+## Incident response
 
-```powershell
-[Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", "YOUR_KEY_1,YOUR_KEY_2", "User")
-```
-
-Close and reopen Visual Studio so IIS Express inherits the updated environment.
-To verify configuration without displaying the secret:
-
-```powershell
-if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("OPENROUTER_API_KEYS", "User"))) {
-    "OPENROUTER_API_KEYS is not configured"
-} else {
-    "OPENROUTER_API_KEYS is configured"
-}
-```
-
-To remove the variable from the Windows user environment:
-
-```powershell
-[Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "User")
-```
-
-### Hosting
-
-Configure `OPENROUTER_API_KEYS` in the hosting provider's private environment
-or application settings for the web application / worker process. Do not add it
-to deployment files or publish profiles. Restart the application after changing it.
-
-### GitHub
-
-GitHub Actions secrets are for CI/CD workflows only. They are not a runtime
-secret store for an independently hosted IIS application. Add a GitHub Actions
-secret only if a workflow explicitly needs the credential.
-
-### Rotation and repository history
-
-If a credential has ever been committed, revoke it at the provider and replace it.
-Removing it from the latest file does not erase it from older Git commits. Before
-making a repository public, review and, if necessary, purge historical secret
-material from Git history and rotate any credentials that appeared there.
+If a credential is found:
+- Revoke/rotate it at the provider immediately.
+- Do not paste it into chat, issues, or logs.
+- Preserve a private backup before rewriting history.
+- Do not bypass provider rate limits, suspensions, or security controls by switching credentials.

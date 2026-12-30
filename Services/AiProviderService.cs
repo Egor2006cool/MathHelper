@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Linq;
+using System.IO;
+using System.Security.Cryptography;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -437,10 +439,43 @@ namespace TutorAiSystem.Services
 
         private static List<string> LoadApiKeys()
         {
-            // API credentials must come only from the host process environment.
-            // Never read them from tracked application configuration.
-            string configured = Environment.GetEnvironmentVariable("OPENROUTER_API_KEYS");
+            // Local IIS Express development may use a DPAPI-protected file.
+            // It is encrypted for the current Windows user and excluded from Git.
+            string protectedPath = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "App_Data", "Secrets", "openrouter.keys.dpapi");
 
+            if (File.Exists(protectedPath))
+            {
+                try
+                {
+                    byte[] encrypted = File.ReadAllBytes(protectedPath);
+                    byte[] decrypted = ProtectedData.Unprotect(
+                        encrypted, null, DataProtectionScope.CurrentUser);
+                    try
+                    {
+                        return ParseApiKeys(Encoding.UTF8.GetString(decrypted));
+                    }
+                    finally
+                    {
+                        Array.Clear(decrypted, 0, decrypted.Length);
+                    }
+                }
+                catch
+                {
+                    // Do not fall back to an older environment variable if the protected
+                    // store exists but cannot be decrypted.
+                    return new List<string>();
+                }
+            }
+
+            // Hosted deployments can continue to inject secrets through the process
+            // environment. Never store provider credentials in tracked configuration.
+            return ParseApiKeys(Environment.GetEnvironmentVariable("OPENROUTER_API_KEYS"));
+        }
+
+        private static List<string> ParseApiKeys(string configured)
+        {
             if (string.IsNullOrWhiteSpace(configured))
                 return new List<string>();
 
@@ -449,6 +484,7 @@ namespace TutorAiSystem.Services
                 .Select(x => x.Trim())
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Distinct()
+                .Take(5)
                 .ToList();
         }
     }

@@ -1,0 +1,12 @@
+title = "TutorAiSystem secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "openrouter-api-key"
+description = "OpenRouter API key"
+regex = '''(?i)sk-or-v1-[a-z0-9_-]{20,}'''
+keywords = ["sk-or-v1-"]
+secretGroup = 0
+entropy = 3.0

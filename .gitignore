@@ -29,3 +29,13 @@ x86/
 !.env.example
 *.secrets
 secrets.*
+
+# Local DPAPI-protected provider credentials
+App_Data/Secrets/
+*.dpapi
+*.credential
+*.credentials.json
+
+# Temporary secret-scan / rewrite files
+.gitleaks-report*.json
+.replace-secrets*.txt
