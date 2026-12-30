@@ -3,11 +3,25 @@
 ## Credential handling
 
 - Never place provider keys in source files, tracked configuration, screenshots, issue comments, or diagnostic logs.
-- For local IIS Express development, run tools/Manage-OpenRouterKeys.cmd. The utility has separate tabs for OpenRouter, Z.ai, and Cloudflare and stores up to five account keys per provider in App_Data/Secrets/{openrouter,zai,cloudflare}.keys.dpapi, encrypted with Windows DPAPI for the current Windows user.
-- The current application key loader reads the OpenRouter protected file (or OPENROUTER_API_KEYS for hosted deployments). The Z.ai and Cloudflare files are securely stored by the utility but are not yet consumed by provider clients; those integrations must be implemented and tested separately.
-- Restart the application after changing the local key store.
-- The DPAPI file is bound to the Windows user context. Do not copy it to another Windows account or a hosted server. Hosted deployments should inject secrets through the host's protected environment/secret store.
-- The desktop key manager is intended for local IIS Express running under the same Windows account that launches the manager. Do not expose the local App_Data folder or credential manager to the public internet.
+- For local Windows development, run tools/Manage-OpenRouterKeys.cmd. The utility has separate tabs for OpenRouter, Z.ai, and Cloudflare and stores up to five account keys per provider in App_Data/Secrets/{openrouter,zai,cloudflare}.keys.dpapi.
+- Each provider file is encrypted with Windows DPAPI using DataProtectionScope.CurrentUser and provider-specific optional entropy. DPAPI also authenticates the protected blob; changing the ciphertext causes decryption to fail. The optional entropy is domain separation, not a second secret.
+- The manager applies a protected NTFS ACL to the secret directory and files: only the current Windows user, LocalSystem, and local Administrators receive access. The directory is hidden as an additional convenience, not as a security boundary. Writes use a unique temporary ciphertext file and an atomic replacement.
+- The application reads OpenRouter from the same protected store. If that file exists but cannot be decrypted or validated, the application fails closed and does not fall back to OPENROUTER_API_KEYS. A one-time migration path upgrades the earlier OpenRouter DPAPI format without optional entropy.
+- Z.ai and Cloudflare credentials are protected at rest by the manager, but their provider clients are not yet wired to consume these stores. Do not interpret storage support as completed provider integration.
+- Restart the application after changing the local key store. DPAPI files are bound to the Windows user profile and are not portable to another Windows account or hosted server.
+- Hosted deployments should use the host's dedicated secret manager or protected environment configuration, with least-privilege access. Do not copy local DPAPI files to hosting.
+- The manager is intended for local Windows/IIS Express use under the same Windows account. Never expose the local App_Data folder or credential manager over the public internet.
+
+## Threat model and limitations
+
+This design protects credentials at rest against casual file access, repository commits, and offline copying of the encrypted files. It does not make credentials unknowable to everyone:
+
+- Code running as the same Windows user can request DPAPI decryption because the application must use the credentials to call providers.
+- Malware running as that user, a process debugger, memory dump, administrator/SYSTEM access, a compromised Windows profile, or an unlocked session can potentially recover or use credentials.
+- While a provider request is being made, the key necessarily exists in process memory and is sent to the provider over HTTPS.
+- DPAPI CurrentUser is not a substitute for a hardware-backed vault, endpoint protection, disk encryption, Windows updates, account MFA, or physical device security.
+- Avoid screenshots, screen sharing, clipboard copying, diagnostic logging, crash dumps, and untrusted extensions while handling credentials. Never paste real keys into chat or source control.
+- Rotate/revoke any key that may have been exposed. Encryption cannot make an already-compromised credential safe again.
 
 ## History audit and cleanup
 
