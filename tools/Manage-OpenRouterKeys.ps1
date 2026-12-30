@@ -12,7 +12,7 @@ function Set-PrivateDirectoryAcl([string]$Path) {
     $acl.SetOwner($currentSid)
     $inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
     foreach ($sid in @($currentSid)) {
-        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+        $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
             $sid,
             [System.Security.AccessControl.FileSystemRights]::FullControl,
             $inheritance,
@@ -161,7 +161,7 @@ $save.Add_Click({
         $encryptedBytes = [System.Security.Cryptography.ProtectedData]::Protect(
             $plainBytes, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
 
-        $stream = New-Object System.IO.FileStream(
+        $stream = [System.IO.FileStream]::new(
             $temporaryPath,
             [System.IO.FileMode]::CreateNew,
             [System.IO.FileAccess]::Write,
