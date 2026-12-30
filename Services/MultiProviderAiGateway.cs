@@ -198,7 +198,7 @@ namespace TutorAiSystem.Services
             {
                 string status = response.StatusCode.HasValue
                     ? "HTTP " + (int)response.StatusCode.Value
-                    : "network/timeout";
+                    : (!string.IsNullOrWhiteSpace(response.ErrorSummary) ? response.ErrorSummary : "network/timeout");
                 AiProviderService.SetLastError(
                     providerId + " / " + model + ": " + status + ". Ответ не прошёл проверку или сервис недоступен.",
                     jobId);
