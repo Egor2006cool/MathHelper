@@ -232,7 +232,7 @@ namespace TutorAiSystem.Services
             for (int i = startIndex; i <= value.Length; i++)
             {
                 bool delimiter = i == value.Length ||
-                    value[i] == '\\r' || value[i] == '\\n' ||
+                    value[i] == '\r' || value[i] == '\n' ||
                     value[i] == ',' || value[i] == ';';
                 if (!delimiter)
                     continue;
