@@ -1009,8 +1009,8 @@ namespace TutorAiSystem.Controllers
                 List<SolverResultDto>[] solverResults;
                 if (remainingCandidates.Any())
                 {
-                    solverResults = await RunIndependentSolversInChunksAsync(remainingCandidates, request.StudentGrade);
-                    solverResults = await RepairMissingSolverCoverageAsync(remainingCandidates, solverResults, request.StudentGrade);
+                    solverResults = await RunIndependentSolversInChunksAsync(remainingCandidates, request.StudentGrade, jobId);
+                    solverResults = await RepairMissingSolverCoverageAsync(remainingCandidates, solverResults, request.StudentGrade, jobId);
                 }
                 else
                 {
@@ -1048,8 +1048,8 @@ namespace TutorAiSystem.Controllers
                 List<VerificationResultDto>[] verifierResults;
                 if (llmAccepted.Any())
                 {
-                    verifierResults = await RunIndependentVerifiersInChunksAsync(llmAccepted);
-                    verifierResults = await RepairMissingVerifierCoverageAsync(llmAccepted, verifierResults);
+                    verifierResults = await RunIndependentVerifiersInChunksAsync(llmAccepted, jobId);
+                    verifierResults = await RepairMissingVerifierCoverageAsync(llmAccepted, verifierResults, jobId);
                 }
                 else
                 {
@@ -1644,8 +1644,8 @@ namespace TutorAiSystem.Controllers
                         List<SolverResultDto>[] solverResults;
                         if (remainingCandidates.Any())
                         {
-                            solverResults = await RunIndependentSolversInChunksAsync(remainingCandidates, targetGrade);
-                            solverResults = await RepairMissingSolverCoverageAsync(remainingCandidates, solverResults, targetGrade);
+                            solverResults = await RunIndependentSolversInChunksAsync(remainingCandidates, targetGrade, jobId);
+                            solverResults = await RepairMissingSolverCoverageAsync(remainingCandidates, solverResults, targetGrade, jobId);
                         }
                         else
                         {
@@ -1685,8 +1685,8 @@ namespace TutorAiSystem.Controllers
                             List<VerificationResultDto>[] verifierResults;
                             if (llmAccepted.Any())
                             {
-                                verifierResults = await RunIndependentVerifiersInChunksAsync(llmAccepted);
-                                verifierResults = await RepairMissingVerifierCoverageAsync(llmAccepted, verifierResults);
+                                verifierResults = await RunIndependentVerifiersInChunksAsync(llmAccepted, jobId);
+                                verifierResults = await RepairMissingVerifierCoverageAsync(llmAccepted, verifierResults, jobId);
                             }
                             else
                             {
@@ -2505,7 +2505,8 @@ ID генератора: {agentId}.
 
         private async Task<List<SolverResultDto>[]> RunIndependentSolversInChunksAsync(
             List<TaskCandidateDto> tasks,
-            int grade)
+            int grade,
+            string jobId = null)
         {
             var chunks = Chunk(tasks, TASKS_PER_AI_CALL);
             var calls = new List<Task<List<SolverResultDto>>>();
@@ -2514,7 +2515,7 @@ ID генератора: {agentId}.
             {
                 for (int solverId = 1; solverId <= SOLVER_COUNT; solverId++)
                 {
-                    calls.Add(RunSolverAgentAsync(chunk, solverId, grade));
+                    calls.Add(RunSolverAgentAsync(chunk, solverId, grade, jobId));
                 }
             }
 
@@ -2543,7 +2544,8 @@ ID генератора: {agentId}.
         }
 
         private async Task<List<VerificationResultDto>[]> RunIndependentVerifiersInChunksAsync(
-            List<SolutionJudgeResultDto> judgedTasks)
+            List<SolutionJudgeResultDto> judgedTasks,
+            string jobId = null)
         {
             var chunks = Chunk(judgedTasks, TASKS_PER_AI_CALL);
             var calls = new List<Task<List<VerificationResultDto>>>();
@@ -2552,7 +2554,7 @@ ID генератора: {agentId}.
             {
                 for (int verifierId = 1; verifierId <= VERIFIER_COUNT; verifierId++)
                 {
-                    calls.Add(RunVerifierAgentAsync(chunk, verifierId));
+                    calls.Add(RunVerifierAgentAsync(chunk, verifierId, jobId));
                 }
             }
 
@@ -2602,7 +2604,8 @@ ID генератора: {agentId}.
         private async Task<List<SolverResultDto>> RunSolverAgentAsync(
             List<TaskCandidateDto> tasks,
             int solverId,
-            int grade)
+            int grade,
+            string jobId = null)
         {
             if (tasks == null || !tasks.Any()) return new List<SolverResultDto>();
 
@@ -2640,7 +2643,7 @@ ID генератора: {agentId}.
                 0.15 + solverId * 0.03,
                 modelIdx,
                 txt => ParseJsonArray<SolverResultDto>(txt).Any(),
-                null
+                jobId
             );
 
             var result = ParseJsonArray<SolverResultDto>(raw);
@@ -2688,7 +2691,8 @@ ID генератора: {agentId}.
         private async Task<List<SolverResultDto>[]> RepairMissingSolverCoverageAsync(
             List<TaskCandidateDto> tasks,
             List<SolverResultDto>[] current,
-            int grade)
+            int grade,
+            string jobId = null)
         {
             var result = current ?? new List<SolverResultDto>[0];
             var flat = result.SelectMany(x => x ?? new List<SolverResultDto>()).ToList();
@@ -2707,7 +2711,7 @@ ID генератора: {agentId}.
                 {
                     if (chunk.Any())
                     {
-                        repairCalls.Add(RunSolverAgentAsync(chunk, solverId, grade));
+                        repairCalls.Add(RunSolverAgentAsync(chunk, solverId, grade, jobId));
                     }
                 }
             }
@@ -2850,7 +2854,8 @@ ID генератора: {agentId}.
 
         private async Task<List<VerificationResultDto>[]> RepairMissingVerifierCoverageAsync(
             List<SolutionJudgeResultDto> judgedTasks,
-            List<VerificationResultDto>[] current)
+            List<VerificationResultDto>[] current,
+            string jobId = null)
         {
             var result = current ?? new List<VerificationResultDto>[0];
             var flat = result.SelectMany(x => x ?? new List<VerificationResultDto>()).ToList();
@@ -2869,7 +2874,7 @@ ID генератора: {agentId}.
                 {
                     if (chunk.Any())
                     {
-                        repairCalls.Add(RunVerifierAgentAsync(chunk, verifierId));
+                        repairCalls.Add(RunVerifierAgentAsync(chunk, verifierId, jobId));
                     }
                 }
             }
@@ -3000,7 +3005,8 @@ ID генератора: {agentId}.
 
         private async Task<List<VerificationResultDto>> RunVerifierAgentAsync(
             List<SolutionJudgeResultDto> judgedTasks,
-            int verifierId)
+            int verifierId,
+            string jobId = null)
         {
             if (judgedTasks == null || !judgedTasks.Any()) return new List<VerificationResultDto>();
 
@@ -3036,7 +3042,7 @@ ID генератора: {agentId}.
 4. Верни СТРОГО JSON-массив объектов.";
 
             int verifierModelIdx = GetVerifierModelIndex(verifierId);
-            string raw = await AiProviderService.CallModelAsync(systemPrompt, userPrompt, 0.02 + verifierId * 0.02, verifierModelIdx);
+            string raw = await AiProviderService.CallModelAsync(systemPrompt, userPrompt, 0.02 + verifierId * 0.02, verifierModelIdx, null, jobId);
             var result = ParseJsonArray<VerificationResultDto>(raw) ?? new List<VerificationResultDto>();
 
             var clean = new List<VerificationResultDto>();
