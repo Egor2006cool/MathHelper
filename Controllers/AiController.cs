@@ -2148,7 +2148,7 @@ namespace TutorAiSystem.Controllers
 Сумма всех count должна быть ровно {totalTasks}.
 Не добавляй пояснения до или после JSON.";
 
-            string response = await AiProviderService.CallModelAsync(architectSystemPrompt, architectUserPrompt, 0.1, 0);
+            string response = await AiProviderService.CallModelAsync(architectSystemPrompt, architectUserPrompt, 0.1, 0, null, jobId);
             var rawPlans = ParseJsonArray<Dictionary<string, object>>(response);
 
             var plans = new List<SubTaskBatchPlan>();
