@@ -1740,7 +1740,7 @@ namespace TutorAiSystem.Controllers
                             }
 
                             var arbResults = tasksNeedingArbitration.Any()
-                                ? await RunFinalJudgeInChunksAsync(tasksNeedingArbitration, verifierResults)
+                                ? await RunFinalJudgeInChunksAsync(tasksNeedingArbitration, verifierResults, jobId)
                                 : new List<FinalJudgeResultDto>();
 
                             var localFinalJudgeResults = new List<FinalJudgeResultDto>();
