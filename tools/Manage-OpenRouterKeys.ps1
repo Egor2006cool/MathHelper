@@ -160,7 +160,18 @@ $save.Add_Click({
             $accountId = $row.AccountBox.Text.Trim()
             $token = $row.TokenBox.Text.Trim()
             if ([string]::IsNullOrWhiteSpace($accountId) -and [string]::IsNullOrWhiteSpace($token)) { continue }
-            if ($accountId -notmatch '^[a-fA-F0-9]{32}
+            if ($accountId -notmatch '^[a-fA-F0-9]{32}$' -or [string]::IsNullOrWhiteSpace($token)) {
+                [System.Windows.Forms.MessageBox]::Show("Для каждого Cloudflare API Token укажи соответствующий 32-символьный Account ID.", "Проверка", "OK", "Warning") | Out-Null
+                return
+            }
+            $keys += ($accountId.ToLowerInvariant() + "|" + $token)
+        }
+    } else {
+        $keys = @($textBoxesByProvider[$providerId] | ForEach-Object { $_.Text.Trim() } | Where-Object { $_ })
+    }
+    $keys = @($keys | Select-Object -Unique)
+
+    if ($keys.Count -lt 1 -or $keys.Count -gt 5) {
         [System.Windows.Forms.MessageBox]::Show("Укажи от одного до пяти непустых ключей для выбранного провайдера.", "Проверка", "OK", "Warning") | Out-Null
         return
     }
