@@ -57,7 +57,7 @@ $heading.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.F
 $form.Controls.Add($heading)
 
 $description = New-Object System.Windows.Forms.Label
-$description.Text = "Выбери провайдера и введи до пяти ключей разных аккаунтов. DPAPI шифрует данные для текущей учётной записи Windows; доступ к файлам ограничен ACL."
+$description.Text = "Введи до пяти ключей разных аккаунтов. Для Cloudflare укажи Account ID и API Token каждой учётной записи. DPAPI шифрует данные для текущей учётной записи Windows."
 $description.Location = New-Object System.Drawing.Point(24, 51)
 $description.Size = New-Object System.Drawing.Size(605, 42)
 $form.Controls.Add($description)
@@ -88,14 +88,40 @@ foreach ($provider in $providerConfigs) {
         $label.Size = New-Object System.Drawing.Size(90, 24)
         $page.Controls.Add($label)
 
-        $box = New-Object System.Windows.Forms.TextBox
-        $box.Location = New-Object System.Drawing.Point(112, (18 + $i * 43))
-        $box.Size = New-Object System.Drawing.Size(455, 26)
-        $box.UseSystemPasswordChar = $true
-        $page.Controls.Add($box)
-        $providerBoxes += $box
+        if ($provider.Id -eq "cloudflare") {
+            $accountBox = New-Object System.Windows.Forms.TextBox
+            $accountBox.Location = New-Object System.Drawing.Point(112, (18 + $i * 43))
+            $accountBox.Size = New-Object System.Drawing.Size(190, 26)
+            $accountBox.MaxLength = 32
+            $page.Controls.Add($accountBox)
+
+            $tokenBox = New-Object System.Windows.Forms.TextBox
+            $tokenBox.Location = New-Object System.Drawing.Point(310, (18 + $i * 43))
+            $tokenBox.Size = New-Object System.Drawing.Size(257, 26)
+            $tokenBox.UseSystemPasswordChar = $true
+            $page.Controls.Add($tokenBox)
+            $providerBoxes += [pscustomobject]@{ AccountBox = $accountBox; TokenBox = $tokenBox }
+        } else {
+            $box = New-Object System.Windows.Forms.TextBox
+            $box.Location = New-Object System.Drawing.Point(112, (18 + $i * 43))
+            $box.Size = New-Object System.Drawing.Size(455, 26)
+            $box.UseSystemPasswordChar = $true
+            $page.Controls.Add($box)
+            $providerBoxes += $box
+        }
     }
     $textBoxesByProvider[$provider.Id] = $providerBoxes
+}
+
+function Clear-ProviderInputs([string]$ProviderId) {
+    foreach ($entry in $textBoxesByProvider[$ProviderId]) {
+        if ($entry -is [System.Windows.Forms.TextBox]) {
+            $entry.Clear()
+        } else {
+            $entry.AccountBox.Clear()
+            $entry.TokenBox.Clear()
+        }
+    }
 }
 
 $clearOld = New-Object System.Windows.Forms.CheckBox
@@ -116,7 +142,166 @@ $save.Size = New-Object System.Drawing.Size(220, 32)
 $save.Add_Click({
     $providerId = [string]$tabs.SelectedTab.Tag
     $provider = $providerConfigs | Where-Object { $_.Id -eq $providerId } | Select-Object -First 1
-    $keys = @($textBoxesByProvider[$providerId] | ForEach-Object { $_.Text.Trim() } | Where-Object { $_ })
+    if ($providerId -eq "cloudflare") {
+        $keys = @()
+        foreach ($row in $textBoxesByProvider[$providerId]) {
+            $accountId = $row.AccountBox.Text.Trim()
+            $token = $row.TokenBox.Text.Trim()
+            if ([string]::IsNullOrWhiteSpace($accountId) -and [string]::IsNullOrWhiteSpace($token)) { continue }
+            if ($accountId -notmatch '^[a-fA-F0-9]{32}
+        [System.Windows.Forms.MessageBox]::Show("Укажи от одного до пяти непустых ключей для выбранного провайдера.", "Проверка", "OK", "Warning") | Out-Null
+        return
+    }
+    foreach ($key in $keys) {
+        if ($key.Length -gt 8192 -or $key.Contains("`r") -or $key.Contains("`n")) {
+            [System.Windows.Forms.MessageBox]::Show("Один из ключей имеет недопустимый формат.", "Проверка", "OK", "Warning") | Out-Null
+            return
+        }
+    }
+
+    $secretPath = Join-Path $secretDirectory $provider.File
+    $temporaryPath = $secretPath + "." + [Guid]::NewGuid().ToString("N") + ".tmp"
+    $plainBytes = $null
+    $entropy = $null
+    $encryptedBytes = $null
+    $stream = $null
+
+    try {
+        if (Test-Path -LiteralPath $secretDirectory) {
+            if ((Get-Item -LiteralPath $secretDirectory -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Invalid protected directory."
+            }
+        } else {
+            New-Item -ItemType Directory -Force -Path $secretDirectory | Out-Null
+        }
+        Set-PrivateDirectoryAcl -Path $secretDirectory
+        $directoryItem = Get-Item -LiteralPath $secretDirectory -Force
+        $directoryItem.Attributes = $directoryItem.Attributes -bor [System.IO.FileAttributes]::Hidden
+
+        if (Test-Path -LiteralPath $secretPath) {
+            if ((Get-Item -LiteralPath $secretPath -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Invalid protected file."
+            }
+        }
+
+        $payload = "TUTORAI-PROTECTED-KEYS|1|$providerId" + "`n" + ($keys -join [Environment]::NewLine)
+        $plainBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($payload)
+        $entropy = [System.Text.Encoding]::UTF8.GetBytes("TutorAiSystem|ProtectedApiKeyStore|v1|$providerId")
+        $encryptedBytes = [System.Security.Cryptography.ProtectedData]::Protect(
+            $plainBytes, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+
+        $stream = [System.IO.FileStream]::new(
+            $temporaryPath,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None,
+            4096,
+            [System.IO.FileOptions]::WriteThrough
+        )
+        $stream.Write($encryptedBytes, 0, $encryptedBytes.Length)
+        $stream.Flush($true)
+        $stream.Dispose()
+        $stream = $null
+
+        Set-PrivateFileAcl -Path $temporaryPath
+        if (Test-Path -LiteralPath $secretPath) {
+            [System.IO.File]::Replace($temporaryPath, $secretPath, $null)
+        } else {
+            [System.IO.File]::Move($temporaryPath, $secretPath)
+        }
+        Set-PrivateFileAcl -Path $secretPath
+        [System.IO.File]::SetAttributes($secretPath, [System.IO.File]::GetAttributes($secretPath) -bor [System.IO.FileAttributes]::Hidden)
+
+        if ($providerId -eq "openrouter" -and $clearOld.Checked) {
+            [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "User")
+            [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "Process")
+        }
+
+        Clear-ProviderInputs -ProviderId $providerId
+        [System.Windows.Forms.MessageBox]::Show(
+            "$($provider.Title): ключи сохранены в DPAPI-хранилище с ограниченными NTFS-разрешениями." + [Environment]::NewLine + [Environment]::NewLine + "Перезапусти приложение после изменения ключей.",
+            "Готово", "OK", "Information") | Out-Null
+        $keys = @()
+        $payload = $null
+    } catch {
+        if ($stream) { $stream.Dispose() }
+        if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force -ErrorAction SilentlyContinue }
+        [System.Windows.Forms.MessageBox]::Show(
+            "Не удалось сохранить хранилище. Проверь права доступа к папке проекта. Тип ошибки: " + $_.Exception.GetType().Name,
+            "Ошибка", "OK", "Error") | Out-Null
+    } finally {
+        if ($plainBytes) { [Array]::Clear($plainBytes, 0, $plainBytes.Length) }
+        if ($entropy) { [Array]::Clear($entropy, 0, $entropy.Length) }
+        if ($encryptedBytes) { [Array]::Clear($encryptedBytes, 0, $encryptedBytes.Length) }
+        Clear-ProviderInputs -ProviderId $providerId
+        $keys = @()
+        $key = $null
+        $payload = $null
+    }
+})
+$form.Controls.Add($save)
+
+$clearStored = New-Object System.Windows.Forms.Button
+$clearStored.Text = "Удалить сохранённые ключи"
+$clearStored.Location = New-Object System.Drawing.Point(22, 414)
+$clearStored.Size = New-Object System.Drawing.Size(220, 32)
+$clearStored.Add_Click({
+    $providerId = [string]$tabs.SelectedTab.Tag
+    $provider = $providerConfigs | Where-Object { $_.Id -eq $providerId } | Select-Object -First 1
+    $secretPath = Join-Path $secretDirectory $provider.File
+
+    if (-not (Test-Path -LiteralPath $secretPath)) {
+        [System.Windows.Forms.MessageBox]::Show(
+            "Для $($provider.Title) сохранённых ключей нет.",
+            "Хранилище пусто", "OK", "Information") | Out-Null
+        return
+    }
+
+    $confirmation = [System.Windows.Forms.MessageBox]::Show(
+        "Удалить все сохранённые ключи $($provider.Title) с этого компьютера? Это действие нельзя отменить.",
+        "Подтверждение удаления", "YesNo", "Warning")
+    if ($confirmation -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+
+    try {
+        if ((Get-Item -LiteralPath $secretPath -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Invalid protected file."
+        }
+        [System.IO.File]::Delete($secretPath)
+        Clear-ProviderInputs -ProviderId $providerId
+        [System.Windows.Forms.MessageBox]::Show(
+            "Зашифрованное хранилище $($provider.Title) удалено. Старые ключи больше не будут загружаться из этого файла.",
+            "Ключи удалены", "OK", "Information") | Out-Null
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show(
+            "Не удалось удалить хранилище. Тип ошибки: " + $_.Exception.GetType().Name,
+            "Ошибка", "OK", "Error") | Out-Null
+    }
+})
+$form.Controls.Add($clearStored)
+
+$cancel = New-Object System.Windows.Forms.Button
+$cancel.Text = "Закрыть"
+$cancel.Location = New-Object System.Drawing.Point(310, 414)
+$cancel.Size = New-Object System.Drawing.Size(88, 32)
+$cancel.Add_Click({ $form.Close() })
+$form.Controls.Add($cancel)
+
+$form.Add_FormClosing({
+    foreach ($providerKey in $textBoxesByProvider.Keys) {
+        Clear-ProviderInputs -ProviderId $providerKey
+    }
+})
+
+[void]$form.ShowDialog()
+ -or [string]::IsNullOrWhiteSpace($token)) {
+                [System.Windows.Forms.MessageBox]::Show("Для каждого Cloudflare API Token укажи соответствующий 32-символьный Account ID.", "Проверка", "OK", "Warning") | Out-Null
+                return
+            }
+            $keys += ($accountId.ToLowerInvariant() + "|" + $token)
+        }
+    } else {
+        $keys = @($textBoxesByProvider[$providerId] | ForEach-Object { $_.Text.Trim() } | Where-Object { $_ })
+    }
     $keys = @($keys | Select-Object -Unique)
 
     if ($keys.Count -lt 1 -or $keys.Count -gt 5) {
@@ -188,7 +373,7 @@ $save.Add_Click({
             [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "Process")
         }
 
-        foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
+        Clear-ProviderInputs -ProviderId $providerId
         [System.Windows.Forms.MessageBox]::Show(
             "$($provider.Title): ключи сохранены в DPAPI-хранилище с ограниченными NTFS-разрешениями." + [Environment]::NewLine + [Environment]::NewLine + "Перезапусти приложение после изменения ключей.",
             "Готово", "OK", "Information") | Out-Null
@@ -204,7 +389,7 @@ $save.Add_Click({
         if ($plainBytes) { [Array]::Clear($plainBytes, 0, $plainBytes.Length) }
         if ($entropy) { [Array]::Clear($entropy, 0, $entropy.Length) }
         if ($encryptedBytes) { [Array]::Clear($encryptedBytes, 0, $encryptedBytes.Length) }
-        foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
+        Clear-ProviderInputs -ProviderId $providerId
         $keys = @()
         $key = $null
         $payload = $null
@@ -238,7 +423,7 @@ $clearStored.Add_Click({
             throw "Invalid protected file."
         }
         [System.IO.File]::Delete($secretPath)
-        foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
+        Clear-ProviderInputs -ProviderId $providerId
         [System.Windows.Forms.MessageBox]::Show(
             "Зашифрованное хранилище $($provider.Title) удалено. Старые ключи больше не будут загружаться из этого файла.",
             "Ключи удалены", "OK", "Information") | Out-Null
@@ -259,7 +444,7 @@ $form.Controls.Add($cancel)
 
 $form.Add_FormClosing({
     foreach ($providerKey in $textBoxesByProvider.Keys) {
-        foreach ($box in $textBoxesByProvider[$providerKey]) { $box.Clear() }
+        Clear-ProviderInputs -ProviderId $providerKey
     }
 })
 
