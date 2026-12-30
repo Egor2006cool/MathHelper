@@ -87,7 +87,7 @@ function Get-StoredProviderKeyCount([string]$ProviderId, [string]$FileName) {
         $entropy = [System.Text.Encoding]::UTF8.GetBytes("TutorAiSystem|ProtectedApiKeyStore|v1|$ProviderId")
         $plain = [System.Security.Cryptography.ProtectedData]::Unprotect($cipher, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
         $payload = [System.Text.UTF8Encoding]::new($false, $true).GetString($plain)
-        $lines = @($payload -split "\\r?\\n" | Select-Object -Skip 1 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        $lines = @($payload -split "\r?\n" | Select-Object -Skip 1 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
         return [pscustomobject]@{ Count = $lines.Count; State = "Сохранено" }
     } catch {
         return [pscustomobject]@{ Count = $null; State = "Не удалось прочитать хранилище" }
