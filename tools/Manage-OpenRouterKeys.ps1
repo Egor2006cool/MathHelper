@@ -7,14 +7,11 @@ $secretDirectory = Join-Path $repoRoot "App_Data\Secrets"
 
 function Set-PrivateDirectoryAcl([string]$Path) {
     $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-    $systemSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
-    $administratorsSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
-
     $acl = New-Object System.Security.AccessControl.DirectorySecurity
     $acl.SetAccessRuleProtection($true, $false)
     $acl.SetOwner($currentSid)
     $inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
-    foreach ($sid in @($currentSid, $systemSid, $administratorsSid)) {
+    foreach ($sid in @($currentSid)) {
         $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
             $sid,
             [System.Security.AccessControl.FileSystemRights]::FullControl,
