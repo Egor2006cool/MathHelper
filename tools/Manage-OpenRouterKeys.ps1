@@ -89,6 +89,18 @@ foreach ($provider in $providerConfigs) {
         $page.Controls.Add($label)
 
         if ($provider.Id -eq "cloudflare") {
+            if ($i -eq 0) {
+                $accountHeader = New-Object System.Windows.Forms.Label
+                $accountHeader.Text = "Account ID"
+                $accountHeader.Location = New-Object System.Drawing.Point(112, 2)
+                $accountHeader.Size = New-Object System.Drawing.Size(190, 16)
+                $page.Controls.Add($accountHeader)
+                $tokenHeader = New-Object System.Windows.Forms.Label
+                $tokenHeader.Text = "API Token"
+                $tokenHeader.Location = New-Object System.Drawing.Point(310, 2)
+                $tokenHeader.Size = New-Object System.Drawing.Size(257, 16)
+                $page.Controls.Add($tokenHeader)
+            }
             $accountBox = New-Object System.Windows.Forms.TextBox
             $accountBox.Location = New-Object System.Drawing.Point(112, (18 + $i * 43))
             $accountBox.Size = New-Object System.Drawing.Size(190, 26)
