@@ -206,16 +206,12 @@ namespace TutorAiSystem.Services
         private static void ApplyPrivateDirectoryAcl(string path)
         {
             var currentSid = WindowsIdentity.GetCurrent().User;
-            var systemSid = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-            var administratorsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
             var security = new DirectorySecurity();
             security.SetAccessRuleProtection(true, false);
             security.SetOwner(currentSid);
 
             var inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
             AddDirectoryRule(security, currentSid, inheritance);
-            AddDirectoryRule(security, systemSid, inheritance);
-            AddDirectoryRule(security, administratorsSid, inheritance);
             new DirectoryInfo(path).SetAccessControl(security);
         }
 
@@ -229,14 +225,10 @@ namespace TutorAiSystem.Services
         private static void ApplyPrivateFileAcl(string path)
         {
             var currentSid = WindowsIdentity.GetCurrent().User;
-            var systemSid = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-            var administratorsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
             var security = new FileSecurity();
             security.SetAccessRuleProtection(true, false);
             security.SetOwner(currentSid);
             AddFileRule(security, currentSid);
-            AddFileRule(security, systemSid);
-            AddFileRule(security, administratorsSid);
             new FileInfo(path).SetAccessControl(security);
         }
 
