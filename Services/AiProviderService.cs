@@ -103,13 +103,7 @@ namespace TutorAiSystem.Services
 
     public static class AiProviderService
     {
-        public static readonly string[] Models = new[]
-        {
-            "nvidia/nemotron-3.5-lightning:free",
-            "google/gemma-4-31b-it:free",
-            "z-ai/glm-5.3:free",
-            "openrouter/free"
-        };
+        public static readonly string[] Models = MultiProviderAiGateway.Models;
 
         private static readonly List<string> _keysList = LoadApiKeys();
         private static readonly ApiKeyPool _keyPool = new ApiKeyPool(_keysList);
@@ -120,7 +114,7 @@ namespace TutorAiSystem.Services
         private static readonly ConcurrentDictionary<string, bool> _dailyLimitJobs = new ConcurrentDictionary<string, bool>();
         private const string GlobalErrorKey = "__global__";
 
-        public static bool HasKeys => _keysList.Any();
+        public static bool HasKeys => MultiProviderAiGateway.HasAnyKeys;
 
         public static string GetLastError(string jobId = null)
         {
@@ -197,7 +191,7 @@ namespace TutorAiSystem.Services
             Func<string, bool> validator = null,
             string jobId = null)
         {
-            return CallWithModelCascadeAsync(systemPrompt, userPrompt, temperature, preferredModelOffset, validator, jobId);
+            return MultiProviderAiGateway.CallCascadeAsync(systemPrompt, userPrompt, temperature, preferredModelOffset, validator, jobId);
         }
 
         public static Task<string> CallExactModelAsync(
@@ -208,7 +202,7 @@ namespace TutorAiSystem.Services
             Func<string, bool> validator = null,
             string jobId = null)
         {
-            return CallExactModelInternalAsync(systemPrompt, userPrompt, temperature, modelIndex, validator, jobId);
+            return MultiProviderAiGateway.CallExactAsync(systemPrompt, userPrompt, temperature, modelIndex, validator, jobId);
         }
 
         private static async Task<string> CallExactModelInternalAsync(
