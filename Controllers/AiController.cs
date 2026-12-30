@@ -1032,7 +1032,7 @@ namespace TutorAiSystem.Controllers
                 }
 
                 var judgedSolutions = remainingCandidates.Any()
-                    ? await RunSolutionJudgesInChunksAsync(remainingCandidates, solverResults, request.StudentGrade)
+                    ? await RunSolutionJudgesInChunksAsync(remainingCandidates, solverResults, request.StudentGrade, jobId)
                     : new List<SolutionJudgeResultDto>();
 
                 var solverConsensusByTask = BuildSolverConsensus(legacyCandidates, solverResults);
@@ -1094,7 +1094,7 @@ namespace TutorAiSystem.Controllers
                 }
 
                 var arbResults = tasksNeedingArbitration.Any()
-                    ? await RunFinalJudgeInChunksAsync(tasksNeedingArbitration, verifierResults)
+                    ? await RunFinalJudgeInChunksAsync(tasksNeedingArbitration, verifierResults, jobId)
                     : new List<FinalJudgeResultDto>();
 
                 var localFinalJudgeResults = new List<FinalJudgeResultDto>();
@@ -1667,7 +1667,7 @@ namespace TutorAiSystem.Controllers
                         }
 
                         var judgedSolutions = remainingCandidates.Any()
-                            ? await RunSolutionJudgesInChunksAsync(remainingCandidates, solverResults, targetGrade)
+                            ? await RunSolutionJudgesInChunksAsync(remainingCandidates, solverResults, targetGrade, jobId)
                             : new List<SolutionJudgeResultDto>();
 
                         var solverConsensusByTask = BuildSolverConsensus(candidates, solverResults);
@@ -2525,7 +2525,8 @@ ID генератора: {agentId}.
         private async Task<List<SolutionJudgeResultDto>> RunSolutionJudgesInChunksAsync(
             List<TaskCandidateDto> tasks,
             List<SolverResultDto>[] solverResults,
-            int grade)
+            int grade,
+            string jobId = null)
         {
             var output = new List<SolutionJudgeResultDto>();
             var flatSolvers = (solverResults ?? new List<SolverResultDto>[0])
@@ -2536,7 +2537,7 @@ ID генератора: {agentId}.
             {
                 var chunkIds = new HashSet<string>(chunk.Select(x => x.TaskId), StringComparer.OrdinalIgnoreCase);
                 var chunkSolvers = flatSolvers.Where(x => x != null && chunkIds.Contains(x.TaskId)).ToArray();
-                var judged = await RunSolutionJudgeAgentAsync(chunk, new[] { chunkSolvers.ToList() }, grade);
+                var judged = await RunSolutionJudgeAgentAsync(chunk, new[] { chunkSolvers.ToList() }, grade, jobId);
                 if (judged != null) output.AddRange(judged);
             }
 
@@ -2563,7 +2564,8 @@ ID генератора: {agentId}.
 
         private async Task<List<FinalJudgeResultDto>> RunFinalJudgeInChunksAsync(
             List<SolutionJudgeResultDto> preApprovedTasks,
-            List<VerificationResultDto>[] verifierResults)
+            List<VerificationResultDto>[] verifierResults,
+            string jobId = null)
         {
             var output = new List<FinalJudgeResultDto>();
             if (preApprovedTasks == null || !preApprovedTasks.Any()) return output;
@@ -2578,7 +2580,7 @@ ID генератора: {agentId}.
                     .Select(batch => (batch ?? new List<VerificationResultDto>()).Where(v => v != null && chunkIds.Contains(v.TaskId)).ToList())
                     .ToArray();
 
-                var judgedChunk = await RunFinalJudgeAgentAsync(chunk, chunkVerifierResults);
+                var judgedChunk = await RunFinalJudgeAgentAsync(chunk, chunkVerifierResults, jobId);
                 if (judgedChunk != null)
                 {
                     output.AddRange(judgedChunk);
@@ -2888,7 +2890,8 @@ ID генератора: {agentId}.
         private async Task<List<SolutionJudgeResultDto>> RunSolutionJudgeAgentAsync(
             List<TaskCandidateDto> tasks,
             List<SolverResultDto>[] solverResults,
-            int grade)
+            int grade,
+            string jobId = null)
         {
             var byTask = tasks.ToDictionary(t => t.TaskId, t => new List<SolverResultDto>());
 
@@ -2955,7 +2958,7 @@ ID генератора: {agentId}.
                 0.05,
                 0,
                 txt => ParseJsonArray<SolutionJudgeResultDto>(txt).Any(),
-                null
+                jobId
             );
             var result = ParseJsonArray<SolutionJudgeResultDto>(raw) ?? new List<SolutionJudgeResultDto>();
 
@@ -3064,7 +3067,8 @@ ID генератора: {agentId}.
 
         private async Task<List<FinalJudgeResultDto>> RunFinalJudgeAgentAsync(
             List<SolutionJudgeResultDto> judgedTasks,
-            List<VerificationResultDto>[] verifierResults)
+            List<VerificationResultDto>[] verifierResults,
+            string jobId = null)
         {
             if (judgedTasks == null || !judgedTasks.Any()) return new List<FinalJudgeResultDto>();
 
@@ -3113,7 +3117,7 @@ ID генератора: {agentId}.
                 0.0,
                 Math.Min(3, AiProviderService.Models.Length - 1),
                 txt => ParseJsonArray<FinalJudgeResultDto>(txt).Any(),
-                null
+                jobId
             );
 
             var result = ParseJsonArray<FinalJudgeResultDto>(raw);
