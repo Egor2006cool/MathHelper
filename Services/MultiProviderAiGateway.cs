@@ -173,6 +173,8 @@ namespace TutorAiSystem.Services
                         bool accepted = !string.IsNullOrWhiteSpace(text) &&
                             (validator == null || SafeValidate(validator, text));
                         int? retryAfter = GetRetryAfterSeconds(httpResponse);
+                        if ((int)httpResponse.StatusCode == 429 && IsDailyLimitResponse(body))
+                            retryAfter = 86400;
                         return new ProviderResponse
                         {
                             Text = accepted ? text : "",
@@ -210,6 +212,14 @@ namespace TutorAiSystem.Services
         {
             try { return validator(text); }
             catch { return false; }
+        }
+
+        private static bool IsDailyLimitResponse(string body)
+        {
+            string value = (body ?? "").ToLowerInvariant();
+            return value.Contains("per day") || value.Contains("daily limit") ||
+                value.Contains("daily quota") || value.Contains("requests per day") ||
+                value.Contains("free-models-per-day");
         }
 
         private static int? GetRetryAfterSeconds(HttpResponseMessage response)
