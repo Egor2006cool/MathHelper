@@ -26,13 +26,10 @@ function Set-PrivateDirectoryAcl([string]$Path) {
 
 function Set-PrivateFileAcl([string]$Path) {
     $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-    $systemSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
-    $administratorsSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
-
     $acl = New-Object System.Security.AccessControl.FileSecurity
     $acl.SetAccessRuleProtection($true, $false)
     $acl.SetOwner($currentSid)
-    foreach ($sid in @($currentSid, $systemSid, $administratorsSid)) {
+    foreach ($sid in @($currentSid)) {
         $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
             $sid,
             [System.Security.AccessControl.FileSystemRights]::FullControl,
