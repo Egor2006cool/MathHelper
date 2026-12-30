@@ -439,38 +439,13 @@ namespace TutorAiSystem.Services
 
         private static List<string> LoadApiKeys()
         {
-            // Local IIS Express development may use a DPAPI-protected file.
-            // It is encrypted for the current Windows user and excluded from Git.
-            string protectedPath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "App_Data", "Secrets", "openrouter.keys.dpapi");
+            // A present protected file is authoritative. If DPAPI cannot decrypt it,
+            // do not silently fall back to a potentially stale environment variable.
+            if (ProtectedApiKeyStore.Exists("openrouter"))
+                return ProtectedApiKeyStore.Load("openrouter");
 
-            if (File.Exists(protectedPath))
-            {
-                try
-                {
-                    byte[] encrypted = File.ReadAllBytes(protectedPath);
-                    byte[] decrypted = ProtectedData.Unprotect(
-                        encrypted, null, DataProtectionScope.CurrentUser);
-                    try
-                    {
-                        return ParseApiKeys(Encoding.UTF8.GetString(decrypted));
-                    }
-                    finally
-                    {
-                        Array.Clear(decrypted, 0, decrypted.Length);
-                    }
-                }
-                catch
-                {
-                    // Do not fall back to an older environment variable if the protected
-                    // store exists but cannot be decrypted.
-                    return new List<string>();
-                }
-            }
-
-            // Hosted deployments can continue to inject secrets through the process
-            // environment. Never store provider credentials in tracked configuration.
+            // Hosted deployments may inject credentials through the host's secret store.
+            // Local development should use the DPAPI manager instead.
             return ParseApiKeys(Environment.GetEnvironmentVariable("OPENROUTER_API_KEYS"));
         }
 
