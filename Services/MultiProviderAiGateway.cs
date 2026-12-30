@@ -121,7 +121,7 @@ namespace TutorAiSystem.Services
             Func<string, bool> validator,
             string jobId)
         {
-            ProviderResponse response = await ring.ExecuteAsync(async credential =>
+            ProviderResponse response = await ring.ExecuteAsync(jobId, async credential =>
             {
                 string endpoint;
                 if (providerId == "openrouter")
@@ -315,6 +315,10 @@ namespace TutorAiSystem.Services
             private readonly object _sync = new object();
             private int _nextIndex;
             private DateTime _providerCooldownUntil = DateTime.MinValue;
+            private readonly Dictionary<string, ProviderCredential> _jobAssignments =
+                new Dictionary<string, ProviderCredential>(StringComparer.Ordinal);
+            private readonly Queue<KeyValuePair<string, ProviderCredential>> _assignmentOrder =
+                new Queue<KeyValuePair<string, ProviderCredential>>();
 
             public ProviderKeyRing(string name, IEnumerable<ProviderCredential> credentials, TimeSpan timeout)
             {
@@ -335,7 +339,7 @@ namespace TutorAiSystem.Services
                 get { lock (_sync) return _providerCooldownUntil > DateTime.UtcNow; }
             }
 
-            public async Task<ProviderResponse> ExecuteAsync(Func<ProviderCredential, Task<ProviderResponse>> action)
+            public async Task<ProviderResponse> ExecuteAsync(string jobId, Func<ProviderCredential, Task<ProviderResponse>> action)
             {
                 await _semaphore.WaitAsync();
                 ProviderCredential selected = null;
@@ -346,10 +350,31 @@ namespace TutorAiSystem.Services
                         if (_providerCooldownUntil > DateTime.UtcNow)
                             return new ProviderResponse { ErrorSummary = "provider cooldown" };
 
-                        var active = _credentials.Where(c => !c.Disabled).ToList();
-                        if (active.Count == 0) return null;
-                        selected = active[_nextIndex % active.Count];
-                        _nextIndex++;
+                        if (!string.IsNullOrWhiteSpace(jobId) &&
+                            _jobAssignments.TryGetValue(jobId, out var assigned) && !assigned.Disabled)
+                        {
+                            selected = assigned;
+                        }
+                        else
+                        {
+                            var active = _credentials.Where(c => !c.Disabled).ToList();
+                            if (active.Count == 0) return null;
+                            selected = active[_nextIndex % active.Count];
+                            _nextIndex++;
+
+                            if (!string.IsNullOrWhiteSpace(jobId))
+                            {
+                                _jobAssignments[jobId] = selected;
+                                _assignmentOrder.Enqueue(new KeyValuePair<string, ProviderCredential>(jobId, selected));
+                                while (_assignmentOrder.Count > 1000)
+                                {
+                                    var oldest = _assignmentOrder.Dequeue();
+                                    if (_jobAssignments.TryGetValue(oldest.Key, out var current) &&
+                                        object.ReferenceEquals(current, oldest.Value))
+                                        _jobAssignments.Remove(oldest.Key);
+                                }
+                            }
+                        }
                     }
 
                     ProviderResponse response;
