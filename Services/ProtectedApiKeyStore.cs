@@ -58,12 +58,8 @@ namespace TutorAiSystem.Services
                 {
                     plaintext = ProtectedData.Unprotect(
                         encrypted, entropy, DataProtectionScope.CurrentUser);
-                    string payload = Utf8.GetString(plaintext);
-                    string header = HeaderPrefix + normalized + "\n";
-                    if (!payload.StartsWith(header, StringComparison.Ordinal))
-                        return new List<string>();
-
-                    return ParseKeys(payload.Substring(header.Length));
+                    return DecodeProtectedPayload(
+                        plaintext, HeaderPrefix + normalized + "\n", true);
                 }
                 catch (CryptographicException)
                 {
@@ -75,11 +71,7 @@ namespace TutorAiSystem.Services
                     Clear(plaintext);
                     plaintext = ProtectedData.Unprotect(
                         encrypted, null, DataProtectionScope.CurrentUser);
-                    string legacyPayload = Utf8.GetString(plaintext);
-                    if (legacyPayload.StartsWith(HeaderPrefix, StringComparison.Ordinal))
-                        return new List<string>();
-
-                    List<string> legacyKeys = ParseKeys(legacyPayload);
+                    List<string> legacyKeys = DecodeProtectedPayload(plaintext, HeaderPrefix, false);
                     if (legacyKeys.Count > 0)
                     {
                         try { Save(normalized, legacyKeys); }
@@ -192,6 +184,77 @@ namespace TutorAiSystem.Services
                 }
                 return data;
             }
+        }
+
+        private static List<string> DecodeProtectedPayload(byte[] plaintext, string expectedHeader, bool requireHeader)
+        {
+            char[] characters = Utf8.GetChars(plaintext);
+            try
+            {
+                int startIndex = 0;
+                if (requireHeader)
+                {
+                    if (!StartsWith(characters, expectedHeader))
+                        return new List<string>();
+                    startIndex = expectedHeader.Length;
+                }
+                else if (StartsWith(characters, HeaderPrefix))
+                {
+                    return new List<string>();
+                }
+
+                return ParseKeys(characters, startIndex);
+            }
+            finally
+            {
+                Array.Clear(characters, 0, characters.Length);
+            }
+        }
+
+        private static bool StartsWith(char[] value, string prefix)
+        {
+            if (value == null || prefix == null || value.Length < prefix.Length)
+                return false;
+
+            for (int i = 0; i < prefix.Length; i++)
+                if (value[i] != prefix[i])
+                    return false;
+
+            return true;
+        }
+
+        private static List<string> ParseKeys(char[] value, int startIndex)
+        {
+            var keys = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            int tokenStart = startIndex;
+
+            for (int i = startIndex; i <= value.Length; i++)
+            {
+                bool delimiter = i == value.Length ||
+                    value[i] == '\\r' || value[i] == '\\n' ||
+                    value[i] == ',' || value[i] == ';';
+                if (!delimiter)
+                    continue;
+
+                int first = tokenStart;
+                int last = i - 1;
+                while (first <= last && char.IsWhiteSpace(value[first])) first++;
+                while (last >= first && char.IsWhiteSpace(value[last])) last--;
+
+                int length = last - first + 1;
+                if (length > 0 && length <= 8192)
+                {
+                    string key = new string(value, first, length);
+                    if (seen.Add(key))
+                        keys.Add(key);
+                    if (keys.Count == 5)
+                        break;
+                }
+                tokenStart = i + 1;
+            }
+
+            return keys;
         }
 
         private static List<string> ParseKeys(string value)
