@@ -206,6 +206,7 @@ $save.Add_Click({
         if ($encryptedBytes) { [Array]::Clear($encryptedBytes, 0, $encryptedBytes.Length) }
         foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
         $keys = @()
+        $key = $null
         $payload = $null
     }
 })
@@ -217,5 +218,11 @@ $cancel.Location = New-Object System.Drawing.Point(310, 414)
 $cancel.Size = New-Object System.Drawing.Size(88, 32)
 $cancel.Add_Click({ $form.Close() })
 $form.Controls.Add($cancel)
+
+$form.Add_FormClosing({
+    foreach ($providerKey in $textBoxesByProvider.Keys) {
+        foreach ($box in $textBoxesByProvider[$providerKey]) { $box.Clear() }
+    }
+})
 
 [void]$form.ShowDialog()
