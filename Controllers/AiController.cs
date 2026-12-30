@@ -826,11 +826,12 @@ namespace TutorAiSystem.Controllers
             {
                 try
                 {
-                    string result = await AiProviderService.CallModelAsync(
+                    int modelIndex = Array.IndexOf(AiProviderService.Models, model);
+                    string result = await AiProviderService.CallExactModelAsync(
                         "Ты — тестовый ассистент. Отвечай только требуемым значением.",
                         "Напиши только число 42",
                         0.0,
-                        0);
+                        modelIndex);
 
                     if (!string.IsNullOrWhiteSpace(result) && result.Contains("42"))
                     {
