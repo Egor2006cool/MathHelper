@@ -186,6 +186,7 @@ namespace TutorAiSystem.Services
 
             if (response != null && !string.IsNullOrWhiteSpace(response.Text))
             {
+                AiProviderService.SetLastError("", jobId);
                 MathGenerationDiagnostics.Write(jobId, "provider_success",
                     "provider=" + providerId + "; model=" + model);
                 return response.Text;
