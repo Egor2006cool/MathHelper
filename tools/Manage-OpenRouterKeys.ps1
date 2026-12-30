@@ -73,6 +73,42 @@ $providerConfigs = @(
     @{ Id = "cloudflare"; Title = "Cloudflare"; File = "cloudflare.keys.dpapi" }
 )
 $textBoxesByProvider = @{}
+$countLabelsByProvider = @{}
+
+function Get-StoredProviderKeyCount([string]$ProviderId, [string]$FileName) {
+    $path = Join-Path $secretDirectory $FileName
+    if (-not (Test-Path -LiteralPath $path)) { return [pscustomobject]@{ Count = 0; State = "Хранилище пусто" } }
+    $cipher = $null
+    $plain = $null
+    $entropy = $null
+    try {
+        if ((Get-Item -LiteralPath $path -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw "Invalid protected file." }
+        $cipher = [System.IO.File]::ReadAllBytes($path)
+        $entropy = [System.Text.Encoding]::UTF8.GetBytes("TutorAiSystem|ProtectedApiKeyStore|v1|$ProviderId")
+        $plain = [System.Security.Cryptography.ProtectedData]::Unprotect($cipher, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $payload = [System.Text.UTF8Encoding]::new($false, $true).GetString($plain)
+        $lines = @($payload -split "\\r?\\n" | Select-Object -Skip 1 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        return [pscustomobject]@{ Count = $lines.Count; State = "Сохранено" }
+    } catch {
+        return [pscustomobject]@{ Count = $null; State = "Не удалось прочитать хранилище" }
+    } finally {
+        if ($cipher) { [Array]::Clear($cipher, 0, $cipher.Length) }
+        if ($plain) { [Array]::Clear($plain, 0, $plain.Length) }
+        if ($entropy) { [Array]::Clear($entropy, 0, $entropy.Length) }
+        $payload = $null
+    }
+}
+
+function Update-ProviderKeyCount([string]$ProviderId) {
+    $provider = $providerConfigs | Where-Object { $_.Id -eq $ProviderId } | Select-Object -First 1
+    if (-not $provider -or -not $countLabelsByProvider.ContainsKey($ProviderId)) { return }
+    $result = Get-StoredProviderKeyCount -ProviderId $ProviderId -FileName $provider.File
+    if ($null -eq $result.Count) {
+        $countLabelsByProvider[$ProviderId].Text = "Сохранено ключей: неизвестно ($($result.State))"
+    } else {
+        $countLabelsByProvider[$ProviderId].Text = "Сохранено ключей: $($result.Count) из 5"
+    }
+}
 
 foreach ($provider in $providerConfigs) {
     $page = New-Object System.Windows.Forms.TabPage
@@ -123,7 +159,17 @@ foreach ($provider in $providerConfigs) {
         }
     }
     $textBoxesByProvider[$provider.Id] = $providerBoxes
+
+    $countLabel = New-Object System.Windows.Forms.Label
+    $countLabel.Text = "Сохранено ключей: проверка..."
+    $countLabel.Location = New-Object System.Drawing.Point(18, 230)
+    $countLabel.Size = New-Object System.Drawing.Size(540, 22)
+    $countLabel.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+    $page.Controls.Add($countLabel)
+    $countLabelsByProvider[$provider.Id] = $countLabel
 }
+
+foreach ($provider in $providerConfigs) { Update-ProviderKeyCount -ProviderId $provider.Id }
 
 function Clear-ProviderInputs([string]$ProviderId) {
     foreach ($entry in $textBoxesByProvider[$ProviderId]) {
@@ -145,6 +191,7 @@ $form.Controls.Add($clearOld)
 
 $tabs.Add_SelectedIndexChanged({
     $clearOld.Visible = ($tabs.SelectedTab.Tag -eq "openrouter")
+    Update-ProviderKeyCount -ProviderId ([string]$tabs.SelectedTab.Tag)
 })
 
 $save = New-Object System.Windows.Forms.Button
@@ -241,6 +288,7 @@ $save.Add_Click({
         }
 
         Clear-ProviderInputs -ProviderId $providerId
+        Update-ProviderKeyCount -ProviderId $providerId
         [System.Windows.Forms.MessageBox]::Show(
             "$($provider.Title): ключи сохранены в DPAPI-хранилище с ограниченными NTFS-разрешениями." + [Environment]::NewLine + [Environment]::NewLine + "Перезапусти приложение после изменения ключей.",
             "Готово", "OK", "Information") | Out-Null
@@ -291,6 +339,7 @@ $clearStored.Add_Click({
         }
         [System.IO.File]::Delete($secretPath)
         Clear-ProviderInputs -ProviderId $providerId
+        Update-ProviderKeyCount -ProviderId $providerId
         [System.Windows.Forms.MessageBox]::Show(
             "Зашифрованное хранилище $($provider.Title) удалено. Старые ключи больше не будут загружаться из этого файла.",
             "Ключи удалены", "OK", "Information") | Out-Null
