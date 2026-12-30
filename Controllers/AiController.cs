@@ -817,7 +817,7 @@ namespace TutorAiSystem.Controllers
         public async Task<IHttpActionResult> TestModels()
         {
             if (!AiProviderService.HasKeys)
-                return Ok(new { Error = "В Web.config нет ключей OpenRouterApiKeys." });
+                return Ok(new { Error = "Не настроены ключи ни одного AI-провайдера. Проверь локальное защищённое хранилище." });
 
             var testReport = new Dictionary<string, string>();
             var verifiedWorkingModels = new List<string>();
@@ -854,7 +854,7 @@ namespace TutorAiSystem.Controllers
 
             return Ok(new
             {
-                Provider = "OpenRouter",
+                Provider = "Multi-provider (OpenRouter, Z.ai, Cloudflare Workers AI)",
                 VerifiedWorkingModels = verifiedWorkingModels,
                 TestReport = testReport
             });
