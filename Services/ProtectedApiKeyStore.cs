@@ -44,6 +44,15 @@ namespace TutorAiSystem.Services
 
             try
             {
+                string directory = Path.GetDirectoryName(path);
+                if (!Directory.Exists(directory) ||
+                    (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 ||
+                    (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                    return new List<string>();
+
+                // Re-assert least-privilege ACLs before touching an existing store.
+                ApplyPrivateDirectoryAcl(directory);
+                ApplyPrivateFileAcl(path);
                 encrypted = ReadCiphertext(path);
                 try
                 {
