@@ -212,6 +212,44 @@ $save.Add_Click({
 })
 $form.Controls.Add($save)
 
+$clearStored = New-Object System.Windows.Forms.Button
+$clearStored.Text = "Удалить сохранённые ключи"
+$clearStored.Location = New-Object System.Drawing.Point(22, 414)
+$clearStored.Size = New-Object System.Drawing.Size(220, 32)
+$clearStored.Add_Click({
+    $providerId = [string]$tabs.SelectedTab.Tag
+    $provider = $providerConfigs | Where-Object { $_.Id -eq $providerId } | Select-Object -First 1
+    $secretPath = Join-Path $secretDirectory $provider.File
+
+    if (-not (Test-Path -LiteralPath $secretPath)) {
+        [System.Windows.Forms.MessageBox]::Show(
+            "Для $($provider.Title) сохранённых ключей нет.",
+            "Хранилище пусто", "OK", "Information") | Out-Null
+        return
+    }
+
+    $confirmation = [System.Windows.Forms.MessageBox]::Show(
+        "Удалить все сохранённые ключи $($provider.Title) с этого компьютера? Это действие нельзя отменить.",
+        "Подтверждение удаления", "YesNo", "Warning")
+    if ($confirmation -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+
+    try {
+        if ((Get-Item -LiteralPath $secretPath -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Invalid protected file."
+        }
+        [System.IO.File]::Delete($secretPath)
+        foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
+        [System.Windows.Forms.MessageBox]::Show(
+            "Зашифрованное хранилище $($provider.Title) удалено. Старые ключи больше не будут загружаться из этого файла.",
+            "Ключи удалены", "OK", "Information") | Out-Null
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show(
+            "Не удалось удалить хранилище. Тип ошибки: " + $_.Exception.GetType().Name,
+            "Ошибка", "OK", "Error") | Out-Null
+    }
+})
+$form.Controls.Add($clearStored)
+
 $cancel = New-Object System.Windows.Forms.Button
 $cancel.Text = "Закрыть"
 $cancel.Location = New-Object System.Drawing.Point(310, 414)
