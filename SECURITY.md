@@ -3,8 +3,8 @@
 ## Credential handling
 
 - Never place provider keys in source files, tracked configuration, screenshots, issue comments, or diagnostic logs.
-- For local IIS Express development, run tools/Manage-OpenRouterKeys.cmd. It stores up to five OpenRouter keys in App_Data/Secrets/openrouter.keys.dpapi, encrypted with Windows DPAPI for the current Windows user.
-- The application prefers the protected file over OPENROUTER_API_KEYS. If the protected file exists but cannot be decrypted, it deliberately does not fall back to an older environment variable.
+- For local IIS Express development, run tools/Manage-OpenRouterKeys.cmd. The utility has separate tabs for OpenRouter, Z.ai, and Cloudflare and stores up to five account keys per provider in App_Data/Secrets/{openrouter,zai,cloudflare}.keys.dpapi, encrypted with Windows DPAPI for the current Windows user.
+- The current application key loader reads the OpenRouter protected file (or OPENROUTER_API_KEYS for hosted deployments). The Z.ai and Cloudflare files are securely stored by the utility but are not yet consumed by provider clients; those integrations must be implemented and tested separately.
 - Restart the application after changing the local key store.
 - The DPAPI file is bound to the Windows user context. Do not copy it to another Windows account or a hosted server. Hosted deployments should inject secrets through the host's protected environment/secret store.
 - The desktop key manager is intended for local IIS Express running under the same Windows account that launches the manager. Do not expose the local App_Data folder or credential manager to the public internet.
