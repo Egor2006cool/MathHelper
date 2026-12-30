@@ -5,6 +5,47 @@ Add-Type -AssemblyName System.Security
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $secretDirectory = Join-Path $repoRoot "App_Data\Secrets"
 
+function Set-PrivateDirectoryAcl([string]$Path) {
+    $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $systemSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
+    $administratorsSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
+
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.SetOwner($currentSid)
+    $inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+    foreach ($sid in @($currentSid, $systemSid, $administratorsSid)) {
+        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+            $sid,
+            [System.Security.AccessControl.FileSystemRights]::FullControl,
+            $inheritance,
+            [System.Security.AccessControl.PropagationFlags]::None,
+            [System.Security.AccessControl.AccessControlType]::Allow
+        )
+        [void]$acl.AddAccessRule($rule)
+    }
+    Set-Acl -LiteralPath $Path -AclObject $acl
+}
+
+function Set-PrivateFileAcl([string]$Path) {
+    $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $systemSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::LocalSystemSid, $null)
+    $administratorsSid = New-Object System.Security.Principal.SecurityIdentifier([System.Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid, $null)
+
+    $acl = New-Object System.Security.AccessControl.FileSecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.SetOwner($currentSid)
+    foreach ($sid in @($currentSid, $systemSid, $administratorsSid)) {
+        $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+            $sid,
+            [System.Security.AccessControl.FileSystemRights]::FullControl,
+            [System.Security.AccessControl.AccessControlType]::Allow
+        )
+        [void]$acl.AddAccessRule($rule)
+    }
+    Set-Acl -LiteralPath $Path -AclObject $acl
+}
+
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "TutorAiSystem - управление API-ключами"
 $form.Size = New-Object System.Drawing.Size(660, 485)
@@ -22,7 +63,7 @@ $heading.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.F
 $form.Controls.Add($heading)
 
 $description = New-Object System.Windows.Forms.Label
-$description.Text = "Выбери провайдера и введи до пяти ключей разных аккаунтов. При сохранении Windows зашифрует их DPAPI. Файлы хранилища исключены из Git."
+$description.Text = "Выбери провайдера и введи до пяти ключей разных аккаунтов. DPAPI шифрует данные для текущей учётной записи Windows; доступ к файлам ограничен ACL."
 $description.Location = New-Object System.Drawing.Point(24, 51)
 $description.Size = New-Object System.Drawing.Size(605, 42)
 $form.Controls.Add($description)
@@ -33,9 +74,9 @@ $tabs.Size = New-Object System.Drawing.Size(605, 270)
 $form.Controls.Add($tabs)
 
 $providerConfigs = @(
-    @{ Id = "OpenRouter"; Title = "OpenRouter"; File = "openrouter.keys.dpapi" },
-    @{ Id = "ZAI"; Title = "Z.ai"; File = "zai.keys.dpapi" },
-    @{ Id = "Cloudflare"; Title = "Cloudflare"; File = "cloudflare.keys.dpapi" }
+    @{ Id = "openrouter"; Title = "OpenRouter"; File = "openrouter.keys.dpapi" },
+    @{ Id = "zai"; Title = "Z.ai"; File = "zai.keys.dpapi" },
+    @{ Id = "cloudflare"; Title = "Cloudflare"; File = "cloudflare.keys.dpapi" }
 )
 $textBoxesByProvider = @{}
 
@@ -43,7 +84,7 @@ foreach ($provider in $providerConfigs) {
     $page = New-Object System.Windows.Forms.TabPage
     $page.Text = $provider.Title
     $page.Tag = $provider.Id
-    $tabs.TabPages.Add($page)
+    [void]$tabs.TabPages.Add($page)
 
     $providerBoxes = @()
     for ($i = 0; $i -lt 5; $i++) {
@@ -60,7 +101,6 @@ foreach ($provider in $providerConfigs) {
         $page.Controls.Add($box)
         $providerBoxes += $box
     }
-
     $textBoxesByProvider[$provider.Id] = $providerBoxes
 }
 
@@ -72,7 +112,7 @@ $clearOld.Size = New-Object System.Drawing.Size(590, 24)
 $form.Controls.Add($clearOld)
 
 $tabs.Add_SelectedIndexChanged({
-    $clearOld.Visible = ($tabs.SelectedTab.Tag -eq "OpenRouter")
+    $clearOld.Visible = ($tabs.SelectedTab.Tag -eq "openrouter")
 })
 
 $save = New-Object System.Windows.Forms.Button
@@ -89,43 +129,90 @@ $save.Add_Click({
         [System.Windows.Forms.MessageBox]::Show("Укажи от одного до пяти непустых ключей для выбранного провайдера.", "Проверка", "OK", "Warning") | Out-Null
         return
     }
+    foreach ($key in $keys) {
+        if ($key.Length -gt 8192 -or $key.Contains("`r") -or $key.Contains("`n")) {
+            [System.Windows.Forms.MessageBox]::Show("Один из ключей имеет недопустимый формат.", "Проверка", "OK", "Warning") | Out-Null
+            return
+        }
+    }
 
     $secretPath = Join-Path $secretDirectory $provider.File
-    $temporaryPath = $secretPath + ".tmp"
+    $temporaryPath = $secretPath + "." + [Guid]::NewGuid().ToString("N") + ".tmp"
     $plainBytes = $null
+    $entropy = $null
     $encryptedBytes = $null
+    $stream = $null
 
     try {
-        New-Item -ItemType Directory -Force -Path $secretDirectory | Out-Null
-        $plainBytes = [System.Text.Encoding]::UTF8.GetBytes(($keys -join [Environment]::NewLine))
-        $encryptedBytes = [System.Security.Cryptography.ProtectedData]::Protect(
-            $plainBytes, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+        if (Test-Path -LiteralPath $secretDirectory) {
+            if ((Get-Item -LiteralPath $secretDirectory -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Invalid protected directory."
+            }
+        } else {
+            New-Item -ItemType Directory -Force -Path $secretDirectory | Out-Null
+        }
+        Set-PrivateDirectoryAcl -Path $secretDirectory
+        $directoryItem = Get-Item -LiteralPath $secretDirectory -Force
+        $directoryItem.Attributes = $directoryItem.Attributes -bor [System.IO.FileAttributes]::Hidden
 
-        [System.IO.File]::WriteAllBytes($temporaryPath, $encryptedBytes)
-        if (Test-Path $secretPath) {
+        if (Test-Path -LiteralPath $secretPath) {
+            if ((Get-Item -LiteralPath $secretPath -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Invalid protected file."
+            }
+        }
+
+        $payload = "TUTORAI-PROTECTED-KEYS|1|$providerId" + "`n" + ($keys -join [Environment]::NewLine)
+        $plainBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($payload)
+        $entropy = [System.Text.Encoding]::UTF8.GetBytes("TutorAiSystem|ProtectedApiKeyStore|v1|$providerId")
+        $encryptedBytes = [System.Security.Cryptography.ProtectedData]::Protect(
+            $plainBytes, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+
+        $stream = New-Object System.IO.FileStream(
+            $temporaryPath,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None,
+            4096,
+            [System.IO.FileOptions]::WriteThrough
+        )
+        $stream.Write($encryptedBytes, 0, $encryptedBytes.Length)
+        $stream.Flush($true)
+        $stream.Dispose()
+        $stream = $null
+
+        Set-PrivateFileAcl -Path $temporaryPath
+        if (Test-Path -LiteralPath $secretPath) {
             [System.IO.File]::Replace($temporaryPath, $secretPath, $null)
         } else {
             [System.IO.File]::Move($temporaryPath, $secretPath)
         }
-        [System.IO.File]::SetAttributes($secretPath, [System.IO.FileAttributes]::Hidden)
+        Set-PrivateFileAcl -Path $secretPath
+        [System.IO.File]::SetAttributes($secretPath, [System.IO.File]::GetAttributes($secretPath) -bor [System.IO.FileAttributes]::Hidden)
 
-        if ($providerId -eq "OpenRouter" -and $clearOld.Checked) {
+        if ($providerId -eq "openrouter" -and $clearOld.Checked) {
             [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "User")
             [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEYS", $null, "Process")
         }
 
         foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
         [System.Windows.Forms.MessageBox]::Show(
-            "$($provider.Title): ключи сохранены в отдельном локальном хранилище DPAPI." + [Environment]::NewLine + [Environment]::NewLine + "Перезапусти приложение после настройки провайдера.",
+            "$($provider.Title): ключи сохранены в DPAPI-хранилище с ограниченными NTFS-разрешениями." + [Environment]::NewLine + [Environment]::NewLine + "Перезапусти приложение после изменения ключей.",
             "Готово", "OK", "Information") | Out-Null
+        $keys = @()
+        $payload = $null
     } catch {
-        if (Test-Path $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force -ErrorAction SilentlyContinue }
+        if ($stream) { $stream.Dispose() }
+        if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force -ErrorAction SilentlyContinue }
         [System.Windows.Forms.MessageBox]::Show(
-            "Не удалось сохранить хранилище. Тип ошибки: " + $_.Exception.GetType().Name,
+            "Не удалось сохранить хранилище. Проверь права доступа к папке проекта. Тип ошибки: " + $_.Exception.GetType().Name,
             "Ошибка", "OK", "Error") | Out-Null
     } finally {
         if ($plainBytes) { [Array]::Clear($plainBytes, 0, $plainBytes.Length) }
+        if ($entropy) { [Array]::Clear($entropy, 0, $entropy.Length) }
         if ($encryptedBytes) { [Array]::Clear($encryptedBytes, 0, $encryptedBytes.Length) }
+        foreach ($box in $textBoxesByProvider[$providerId]) { $box.Clear() }
+        $keys = @()
+        $payload = $null
     }
 })
 $form.Controls.Add($save)
