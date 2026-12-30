@@ -1291,7 +1291,8 @@ namespace TutorAiSystem.Controllers
                         targetGrade,
                         targetDesc,
                         totalRequested,
-                        GENERATOR_COUNT
+                        GENERATOR_COUNT,
+                        job.Id
                     );
                 }
 
@@ -2053,7 +2054,8 @@ namespace TutorAiSystem.Controllers
             int grade,
             string studentDesc,
             int totalTasks,
-            int workersCount)
+            int workersCount,
+            string jobId)
         {
             var explicitTopics = ExtractExplicitTopics(prompt);
             if (explicitTopics.Count >= 2)
