@@ -123,6 +123,13 @@ namespace TutorAiSystem.Services
 
             string path = GetPath(normalized);
             string directory = Path.GetDirectoryName(path);
+            if (Directory.Exists(directory) &&
+                (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Protected credential directory cannot be a reparse point.");
+            if (File.Exists(path) &&
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Protected credential file cannot be a reparse point.");
+
             Directory.CreateDirectory(directory);
             ApplyPrivateDirectoryAcl(directory);
 
