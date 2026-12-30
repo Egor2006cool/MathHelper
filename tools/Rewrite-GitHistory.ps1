@@ -111,7 +111,7 @@ try {
     $status.Text = "Pushing rewritten branches and tags atomically..."
     [System.Windows.Forms.Application]::DoEvents()
     $null = Invoke-GitChecked $rewriteMirror @("remote", "add", "origin", $remote)
-    $pushOutput = & git -C $rewriteMirror push --atomic --force origin --all --tags 2>&1
+    $pushOutput = & git -C $rewriteMirror push --atomic --force origin "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*" 2>&1
     if ($LASTEXITCODE -ne 0) { throw "GitHub rejected the atomic force-push. The backup is preserved; check branch rules and repository permissions." }
 
     $progress.Close()
