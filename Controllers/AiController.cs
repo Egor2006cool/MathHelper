@@ -2080,8 +2080,10 @@ namespace TutorAiSystem.Controllers
             int generatorId = 1;
             foreach (var plan in plans.Where(p => p != null && p.Count > 0))
             {
-                // Request a reserve because topic, mathematical and structural checks reject candidates.
-                int candidateTarget = Math.Min(30, Math.Max(plan.Count + 4, plan.Count * 3));
+                // Keep a modest reserve for strict validation without tripling provider traffic.
+                // For example, a quota batch of 6 asks for 9 candidates rather than 18.
+                int candidateTarget = Math.Min(18,
+                    Math.Max(plan.Count + 1, (int)Math.Ceiling(plan.Count * 1.5)));
                 var generatorPlan = new SubTaskBatchPlan
                 {
                     BatchId = plan.BatchId * 100 + generatorId,
