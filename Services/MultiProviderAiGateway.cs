@@ -186,7 +186,8 @@ namespace TutorAiSystem.Services
                             Text = accepted ? text : "",
                             StatusCode = httpResponse.StatusCode,
                             RetryAfterSeconds = retryAfter,
-                            ErrorSummary = accepted ? "" : "HTTP " + (int)httpResponse.StatusCode
+                            ErrorSummary = accepted ? "" : "HTTP " + (int)httpResponse.StatusCode,
+                            ProviderWideLimit = (int)httpResponse.StatusCode == 429 && IsProviderWideLimitResponse(body)
                         };
                     }
                 }
@@ -218,6 +219,13 @@ namespace TutorAiSystem.Services
         {
             try { return validator(text); }
             catch { return false; }
+        }
+
+        private static bool IsProviderWideLimitResponse(string body)
+        {
+            string value = (body ?? "").ToLowerInvariant();
+            return value.Contains("provider-wide rate limit") || value.Contains("global rate limit") ||
+                value.Contains("model-wide rate limit") || value.Contains("shared rate limit");
         }
 
         private static bool IsDailyLimitResponse(string body)
@@ -313,6 +321,7 @@ namespace TutorAiSystem.Services
             public string ApiKey { get; set; }
             public string AccountId { get; set; }
             public bool Disabled { get; set; }
+            public DateTime CooldownUntil { get; set; } = DateTime.MinValue;
         }
 
         private sealed class ProviderResponse
@@ -321,6 +330,7 @@ namespace TutorAiSystem.Services
             public HttpStatusCode? StatusCode { get; set; }
             public int? RetryAfterSeconds { get; set; }
             public string ErrorSummary { get; set; }
+            public bool ProviderWideLimit { get; set; }
         }
 
         private sealed class ProviderKeyRing
@@ -358,78 +368,99 @@ namespace TutorAiSystem.Services
             public async Task<ProviderResponse> ExecuteAsync(string jobId, Func<ProviderCredential, Task<ProviderResponse>> action)
             {
                 await _semaphore.WaitAsync();
-                ProviderCredential selected = null;
                 try
                 {
+                    List<ProviderCredential> candidates;
                     lock (_sync)
                     {
                         if (_providerCooldownUntil > DateTime.UtcNow)
-                            return new ProviderResponse { ErrorSummary = "provider cooldown" };
-
-                        if (!string.IsNullOrWhiteSpace(jobId) &&
-                            _jobAssignments.TryGetValue(jobId, out var assigned) && !assigned.Disabled)
+                            return new ProviderResponse { ErrorSummary = "provider-wide cooldown" };
+                        var now = DateTime.UtcNow;
+                        var active = _credentials.Where(c => !c.Disabled && c.CooldownUntil <= now).ToList();
+                        if (active.Count == 0)
+                            return new ProviderResponse { ErrorSummary = "all credential slots are cooling down" };
+                        ProviderCredential assigned = null;
+                        if (!string.IsNullOrWhiteSpace(jobId))
+                            _jobAssignments.TryGetValue(jobId, out assigned);
+                        candidates = new List<ProviderCredential>();
+                        if (assigned != null && !assigned.Disabled && assigned.CooldownUntil <= now)
+                            candidates.Add(assigned);
+                        int start = _nextIndex % active.Count;
+                        for (int i = 0; i < active.Count; i++)
                         {
-                            selected = assigned;
+                            var item = active[(start + i) % active.Count];
+                            if (!candidates.Any(x => object.ReferenceEquals(x, item))) candidates.Add(item);
                         }
-                        else
+                        _nextIndex++;
+                    }
+                    ProviderResponse lastResponse = null;
+                    foreach (var credential in candidates.Take(2))
+                    {
+                        ProviderResponse response;
+                        try { response = await action(credential); }
+                        catch (TaskCanceledException)
                         {
-                            var active = _credentials.Where(c => !c.Disabled).ToList();
-                            if (active.Count == 0) return null;
-                            selected = active[_nextIndex % active.Count];
-                            _nextIndex++;
-
-                            if (!string.IsNullOrWhiteSpace(jobId))
+                            lastResponse = new ProviderResponse { ErrorSummary = "timeout" };
+                            MathGenerationDiagnostics.Write(jobId, "credential_attempt",
+                                "provider=" + _name + "; outcome=timeout; credentialSlot=" + (_credentials.IndexOf(credential) + 1));
+                            continue;
+                        }
+                        catch (Exception ex)
+                        {
+                            lastResponse = new ProviderResponse { ErrorSummary = "network error (" + ex.GetType().Name + ")" };
+                            MathGenerationDiagnostics.Write(jobId, "credential_attempt",
+                                "provider=" + _name + "; outcome=network_error; credentialSlot=" + (_credentials.IndexOf(credential) + 1));
+                            continue;
+                        }
+                        lastResponse = response;
+                        if (response != null && !string.IsNullOrWhiteSpace(response.Text))
+                        {
+                            lock (_sync)
                             {
-                                _jobAssignments[jobId] = selected;
-                                _assignmentOrder.Enqueue(new KeyValuePair<string, ProviderCredential>(jobId, selected));
-                                while (_assignmentOrder.Count > 1000)
+                                if (!string.IsNullOrWhiteSpace(jobId))
                                 {
-                                    var oldest = _assignmentOrder.Dequeue();
-                                    if (_jobAssignments.TryGetValue(oldest.Key, out var current) &&
-                                        object.ReferenceEquals(current, oldest.Value))
-                                        _jobAssignments.Remove(oldest.Key);
+                                    _jobAssignments[jobId] = credential;
+                                    _assignmentOrder.Enqueue(new KeyValuePair<string, ProviderCredential>(jobId, credential));
+                                    while (_assignmentOrder.Count > 1000)
+                                    {
+                                        var oldest = _assignmentOrder.Dequeue();
+                                        if (_jobAssignments.TryGetValue(oldest.Key, out var current) &&
+                                            object.ReferenceEquals(current, oldest.Value))
+                                            _jobAssignments.Remove(oldest.Key);
+                                    }
                                 }
                             }
+                            MathGenerationDiagnostics.Write(jobId, "credential_attempt",
+                                "provider=" + _name + "; outcome=success; credentialSlot=" + (_credentials.IndexOf(credential) + 1));
+                            return response;
                         }
-                    }
-
-                    ProviderResponse response;
-                    try { response = await action(selected); }
-                    catch (TaskCanceledException)
-                    {
-                        return new ProviderResponse { ErrorSummary = "timeout" };
-                    }
-                    catch (Exception)
-                    {
-                        return new ProviderResponse { ErrorSummary = "network error" };
-                    }
-
-                    if (response != null && response.StatusCode.HasValue)
-                    {
-                        int status = (int)response.StatusCode.Value;
+                        int status = response != null && response.StatusCode.HasValue ? (int)response.StatusCode.Value : 0;
                         lock (_sync)
                         {
                             if (status == 401 || status == 403)
-                            {
-                                selected.Disabled = true;
-                            }
+                                credential.Disabled = true;
                             else if (status == 429)
                             {
-                                // A provider-wide cooldown prevents account rotation from being used
-                                // to evade a rate limit. Other providers may still be tried.
-                                int seconds = response.RetryAfterSeconds.HasValue
-                                    ? Math.Min(86400, response.RetryAfterSeconds.Value)
-                                    : 10;
-                                _providerCooldownUntil = DateTime.UtcNow.AddSeconds(Math.Max(1, seconds));
+                                if (response.ProviderWideLimit)
+                                {
+                                    int seconds = response.RetryAfterSeconds.HasValue ? Math.Min(86400, response.RetryAfterSeconds.Value) : 60;
+                                    _providerCooldownUntil = DateTime.UtcNow.AddSeconds(Math.Max(1, seconds));
+                                    return response;
+                                }
+                                int seconds = response.RetryAfterSeconds.HasValue ? Math.Min(3600, response.RetryAfterSeconds.Value) : 30;
+                                credential.CooldownUntil = DateTime.UtcNow.AddSeconds(Math.Max(1, seconds));
                             }
                         }
+                        MathGenerationDiagnostics.Write(jobId, "credential_attempt",
+                            "provider=" + _name + "; status=" + (status == 0 ? "network" : status.ToString()) +
+                            "; credentialSlot=" + (_credentials.IndexOf(credential) + 1) +
+                            "; action=" + ((status == 401 || status == 403 || status == 429 || status >= 500 || status == 0) ? "try_next_slot" : "stop_provider"));
+                        if (status != 401 && status != 403 && status != 429 && status < 500 && status != 0)
+                            return response;
                     }
-                    return response;
+                    return lastResponse;
                 }
-                finally
-                {
-                    _semaphore.Release();
-                }
+                finally { _semaphore.Release(); }
             }
         }
     }
