@@ -280,14 +280,13 @@ namespace TutorAiSystem.Controllers
                 });
             }
 
-            bool bankUsed = plans.Any(p => p != null && !MathCoreTopicPolicy.IsStrictEquationTopic(p.TopicId) &&
-                p.TemplateExamples != null && p.TemplateExamples.Any());
+            bool bankUsed = false; // Bank examples are not passed into AI generation prompts.
             bool localTemplates = tasks.Any(t =>
                 string.Equals(t.GenerationMethod, "local_template", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(t.GenerationMethod, "local_template_exact_core", StringComparison.OrdinalIgnoreCase));
             audit.BankUsageSummary = bankUsed
-                ? "Банк использовался только как справочник примеров для ИИ. Запрос запрещает копировать образцы и менять в них только числа; происхождение каждой принятой задачи указано отдельно. "
-                : "Эталонные примеры из банка в этой генерации не использовались. ";
+                ? "Банк использовался как справочник. "
+                : "Примеры из банка не передавались в генерацию и не использовались как источник условий. ";
             audit.BankUsageSummary += localTemplates
                 ? "Часть задач создана MathTemplateEngine по алгоритмическим шаблонам; это отдельный источник, не копия записи из task_bank.json."
                 : "В текущем конвейере нет отдельного режима копирования готовой записи из банка с заменой чисел.";
