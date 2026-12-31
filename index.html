@@ -46,6 +46,43 @@
 #geometry-lab .gl-fullscreen{position:fixed;inset:0;z-index:20001}
 @media(max-width:1050px){#geometry-lab .gl-layout{grid-template-columns:210px minmax(280px,1fr)}#geometry-lab .gl-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 @media(max-width:700px){#geometry-lab .gl-layout{display:flex;flex-direction:column}#geometry-lab .gl-stage{order:-1;min-height:500px}#geometry-lab .gl-right{display:block}#geometry-lab .gl-canvas-wrap,#geometry-lab canvas{min-height:420px}#geometry-lab .gl-top{height:auto;align-items:flex-start;flex-direction:column}}
+
+/* Geometry Lab — friendly, classroom-first interface */
+#geometry-lab{background:#f4f7fc;color:#24324a;font-family:Inter,"Segoe UI",Arial,sans-serif}
+#geometry-lab .gl-top{height:auto;min-height:68px;padding:12px 22px;background:#fff;color:#24324a;border-bottom:1px solid #e5eaf2;box-shadow:0 2px 12px rgba(34,54,86,.04)}
+#geometry-lab .gl-brand{font-size:18px;color:#1f3150}
+#geometry-lab .gl-chip{background:#edf4ff;border:0;color:#4773bd;font-weight:700}
+#geometry-lab .gl-actions{gap:7px}
+#geometry-lab button{border:1px solid #dce5f1;background:#fff;color:#344763;padding:9px 13px;border-radius:11px;transition:background .15s,border-color .15s,transform .15s}
+#geometry-lab button:hover{background:#f0f5ff;border-color:#b9ccef;transform:translateY(-1px)}
+#geometry-lab button.primary{background:#477de0;border-color:#477de0;color:#fff;box-shadow:0 4px 10px rgba(71,125,224,.18)}
+#geometry-lab button.active{background:#e8f1ff;border-color:#8bb4f5;color:#2d64bd}
+#geometry-lab .gl-layout{grid-template-columns:230px minmax(340px,1fr) 250px;gap:14px;padding:16px;min-height:calc(100vh - 68px)}
+#geometry-lab .gl-panel{background:#fff;border:1px solid #e5eaf2;border-radius:16px;padding:16px;box-shadow:0 5px 20px rgba(36,56,88,.045)}
+#geometry-lab .gl-panel h3{font-size:12px;text-transform:none;letter-spacing:0;color:#6b7d98;font-weight:750;margin:3px 0 13px}
+#geometry-lab .gl-field{font-size:13px;color:#536783;gap:7px;margin-bottom:14px}
+#geometry-lab select,#geometry-lab input[type=number],#geometry-lab input[type=text]{padding:10px 11px;border-radius:10px;border:1px solid #dce5f1;background:#f9fbfe;color:#263a58}
+#geometry-lab .gl-stage{background:#fff;border:1px solid #e5eaf2;border-radius:16px;box-shadow:0 5px 20px rgba(36,56,88,.045)}
+#geometry-lab .gl-stagebar{padding:12px 14px;border-bottom:1px solid #edf1f7}
+#geometry-lab .gl-canvas-wrap{min-height:500px;background:radial-gradient(ellipse at center,#fff 0%,#f8faff 72%,#f2f6fc 100%)}
+#geometry-lab canvas{min-height:500px;cursor:grab}
+#geometry-lab canvas:active{cursor:grabbing}
+#geometry-lab .gl-hint{background:#fbfcff;color:#73839b;border-top:1px solid #edf1f7;padding:11px 15px;font-size:12px}
+#geometry-lab .gl-point{border:1px solid #e6edf6;border-radius:10px;background:#fbfcff;color:#405572;padding:8px 9px}
+#geometry-lab .gl-point.selected{border-color:#9bbcf1;background:#eff5ff}
+#geometry-lab .gl-muted{font-size:12px;color:#8291a7}
+#geometry-lab .gl-divider{background:#edf1f7;margin:15px 0}
+#geometry-lab .gl-status{background:#f3f7ff;border:1px solid #e3ecfb;border-radius:10px;padding:10px;color:#526987;min-height:42px}
+#geometry-lab .gl-zoom{display:flex;align-items:center;gap:6px}
+#geometry-lab .gl-zoom button{padding:6px 10px;min-width:34px;font-size:15px}
+#geometry-lab .gl-zoom-value{font-size:11px;color:#71829a;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+#geometry-lab .gl-help{padding:11px 12px;background:#f2f7ff;border:1px solid #e1edff;border-radius:11px;color:#607797;font-size:12px;line-height:1.55;margin-top:12px}
+#geometry-lab .gl-field input[type=checkbox]{accent-color:#477de0}
+#geometry-lab .gl-advanced{border:1px solid #e8edf5;border-radius:11px;padding:9px 10px;margin-top:12px}
+#geometry-lab .gl-advanced summary{font-size:12px;color:#71829a;cursor:pointer;font-weight:650}
+#geometry-lab .gl-advanced .gl-field:first-of-type{margin-top:12px}
+@media(max-width:1050px){#geometry-lab .gl-layout{grid-template-columns:210px minmax(280px,1fr)}}
+@media(max-width:700px){#geometry-lab .gl-layout{padding:9px;gap:9px}#geometry-lab .gl-top{padding:12px;gap:10px}#geometry-lab .gl-actions{width:100%}#geometry-lab .gl-stage{min-height:430px}#geometry-lab .gl-canvas-wrap,#geometry-lab canvas{min-height:360px}}
 </style></head>
 <body>
 
@@ -614,7 +651,7 @@
  </header>
  <main class="gl-layout">
   <aside class="gl-panel">
-   <h3>Сцена и фигура</h3>
+   <h3>① Выбери фигуру</h3>
    <label class="gl-field">Измерение
     <select id="gl-dimension" onchange="glChangeDimension()"><option value="3d">Пространство 3D</option><option value="2d">Плоскость 2D</option></select>
    </label>
@@ -623,7 +660,7 @@
    </label>
    <div id="gl-params"></div>
    <div class="gl-divider"></div>
-   <h3>Режим работы</h3>
+   <h3>② Как строим?</h3>
    <label class="gl-field">Построение
     <select id="gl-build-mode" onchange="glUpdateMode()"><option value="free">Свободное</option><option value="parametric">Параметрическое</option></select>
    </label>
@@ -635,10 +672,10 @@
     <button type="button" onclick="glResetCamera()">◎ Вид</button>
    </div>
    <div class="gl-divider"></div>
-   <h3>Слои</h3>
+   <details class="gl-advanced"><summary>Дополнительные настройки</summary>
    <label class="gl-field"><span><input id="gl-show-labels" type="checkbox" checked onchange="glDraw()"> Подписи точек</span></label>
    <label class="gl-field"><span><input id="gl-show-edges" type="checkbox" checked onchange="glDraw()"> Рёбра / контур</span></label>
-   <label class="gl-field"><span><input id="gl-show-hidden" type="checkbox" checked onchange="glDraw()"> Скрытые рёбра (пунктир)</span></label>
+   <label class="gl-field"><span><input id="gl-show-hidden" type="checkbox" checked onchange="glDraw()"> Скрытые рёбра (пунктир)</span></label></details>
   </aside>
   <section class="gl-stage">
    <div class="gl-stagebar">
@@ -646,20 +683,20 @@
      <button id="gl-mode-solid" class="active" type="button" onclick="glSetRender('solid')">Объёмный</button>
      <button id="gl-mode-wire" type="button" onclick="glSetRender('wire')">Технический</button>
     </div>
-    <span id="gl-scene-label" class="gl-muted">Куб · 3D</span>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="gl-zoom" aria-label="Масштаб сцены"><button type="button" onclick="glZoom(-1)" title="Уменьшить">−</button><span id="gl-zoom-value" class="gl-zoom-value">48%</span><button type="button" onclick="glZoom(1)" title="Увеличить">+</button><button type="button" onclick="glResetCamera()" title="Вписать фигуру">Вписать</button></div><span id="gl-scene-label" class="gl-muted">Куб · 3D</span></div>
    </div>
    <div class="gl-canvas-wrap"><canvas id="gl-canvas"></canvas></div>
-   <div class="gl-hint" id="gl-hint">Нажмите на грань, чтобы разместить точку. Для поворота сцены используйте перетаскивание в режиме выбора.</div>
+   <div class="gl-hint" id="gl-hint">Нажми на фигуру, чтобы поставить точку. Колёсико мыши приближает и отдаляет, перетаскивание вращает 3D.</div>
   </section>
   <aside class="gl-panel gl-right">
    <div>
-    <h3>Геометрические объекты</h3>
+    <h3>③ Твои точки</h3>
     <div id="gl-points"></div>
-    <div class="gl-muted">Выберите 2 точки для прямой в 2D или 3 точки для плоскости в 3D. Можно выбрать точки из списка.</div>
+    <div class="gl-help">Поставь точки на фигуру, затем выбери их в списке: две точки создают прямую на плоскости, три — плоскость в пространстве.</div>
    </div>
    <div>
     <div class="gl-divider"></div>
-    <h3>Построения</h3>
+    <h3>④ Результат</h3>
     <div class="gl-row" style="margin-bottom:8px">
      <button type="button" onclick="glPreview()">◉ Предпросмотр</button>
      <button type="button" class="primary" onclick="glCommit()">✓ Построить</button>
@@ -683,7 +720,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const state={dimension:"3d",shape:"cube",render:"solid",mode:"free",tool:"point",params:{size:4,width:5,height:3,depth:4,sides:5},vertices:[],faces:[],edges:[],points:[],constructions:[],selected:[],preview:null,rotation:{x:-.48,y:.65},scale:1,drag:null,history:[],camera:{x:0,y:0}};
+const state={dimension:"3d",shape:"cube",render:"solid",mode:"free",tool:"point",params:{size:4,width:5,height:3,depth:4,sides:5},vertices:[],faces:[],edges:[],points:[],constructions:[],selected:[],preview:null,rotation:{x:-.48,y:.65},scale:.48,drag:null,history:[],camera:{x:0,y:0}};
 const shapes3=[["cube","Куб"],["cuboid","Прямоугольный параллелепипед"],["prism","Призма"],["pyramid","Пирамида"]];
 const shapes2=[["triangle","Треугольник"],["equilateral","Равносторонний треугольник"],["rectangle","Прямоугольник"],["square","Квадрат"],["rhombus","Ромб"],["parallelogram","Параллелограмм"],["trapezoid","Трапеция"],["isosceles-trapezoid","Равнобедренная трапеция"],["right-trapezoid","Прямоугольная трапеция"],["circle","Окружность"]];
 const canvas=()=> $("gl-canvas"), ctx=()=>canvas().getContext("2d");
@@ -730,14 +767,14 @@ function glCreateShape(){state.dimension=$("gl-dimension").value;state.shape=$("
 function makeShape(){const list=state.dimension==="3d"?shapes3:shapes2;if(!list.some(x=>x[0]===state.shape))state.shape=list[0][0];$("gl-shape").innerHTML=list.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");$("gl-shape").value=state.shape;renderParams();state.dimension==="3d"?make3d():make2d();$("gl-scene-label").textContent=$("gl-shape").selectedOptions[0].text+" · "+state.dimension.toUpperCase();$("gl-mode-solid").style.display=state.dimension==="3d"?"":"none";$("gl-mode-wire").style.display=state.dimension==="3d"?"":"none"}
 function renderParams(){const is3=state.dimension==="3d";$("gl-params").innerHTML=is3?'<label class="gl-field">Размер стороны / радиус<input id="gl-p-size" type="number" min=".2" max="100" step=".1" value="'+state.params.size+'"></label><label class="gl-field">Высота<input id="gl-p-height" type="number" min=".2" max="100" step=".1" value="'+state.params.height+'"></label><label class="gl-field">Количество сторон основания<input id="gl-p-sides" type="number" min="3" max="10" step="1" value="'+state.params.sides+'"></label><button type="button" class="primary" onclick="glApplyParams()">Применить размеры</button>':'<label class="gl-field">Ширина<input id="gl-p-width" type="number" min=".2" max="100" step=".1" value="'+state.params.width+'"></label><label class="gl-field">Высота<input id="gl-p-height" type="number" min=".2" max="100" step=".1" value="'+state.params.height+'"></label><label class="gl-field">Размер / радиус<input id="gl-p-size" type="number" min=".2" max="100" step=".1" value="'+state.params.size+'"></label><button type="button" class="primary" onclick="glApplyParams()">Применить размеры</button>'}
 window.glApplyParams=function(){["size","width","height","sides"].forEach(k=>{const el=$("gl-p-"+k);if(el){const n=Number(el.value);if(Number.isFinite(n)&&n>0)state.params[k]=n}});makeShape();say("Параметры фигуры обновлены. Существующие точки и построения сброшены.")};
-window.glChangeDimension=function(){state.dimension=$("gl-dimension").value;state.shape=state.dimension==="3d"?"cube":"triangle";makeShape()};
+window.glChangeDimension=function(){state.dimension=$("gl-dimension").value;state.shape=state.dimension==="3d"?"cube":"triangle";state.scale=state.dimension==="3d"?.48:.82;makeShape();updateZoomLabel()};
 window.glUpdateMode=function(){state.mode=$("gl-build-mode").value;say(state.mode==="free"?"Свободное построение: размещайте точки и создавайте объекты вручную.":"Параметрический режим: задавайте размеры фигуры и перестраивайте её с сохранением геометрических ограничений.")};
 window.glUpdateHint=function(){state.tool=$("gl-tool").value;$("gl-hint").textContent=state.tool==="point"?"Нажмите на грань или область фигуры, чтобы разместить точку.":"Перетаскивайте сцену для вращения. Нажмите на точку, чтобы выбрать её."};
 window.glSetRender=function(m){state.render=m;$("gl-mode-solid").classList.toggle("active",m==="solid");$("gl-mode-wire").classList.toggle("active",m==="wire");glDraw()};
 function transform(p){let cy=Math.cos(state.rotation.y),sy=Math.sin(state.rotation.y),cx=Math.cos(state.rotation.x),sx=Math.sin(state.rotation.x);let x=p.x*cy-p.y*sy,y=p.x*sy+p.y*cy,z=p.z;return{x,y:y*cx-z*sx,z:y*sx+z*cx}}
 function inverse(p){let cx=Math.cos(state.rotation.x),sx=Math.sin(state.rotation.x),cy=Math.cos(state.rotation.y),sy=Math.sin(state.rotation.y);let y=p.y*cx+p.z*sx,z=-p.y*sx+p.z*cx;return{x:p.x*cy+ y*sy,y:-p.x*sy+y*cy,z}}
 function project(p){const t=transform(p),c=canvas(),r=c.getBoundingClientRect(),sc=Math.min(r.width,r.height)*.27*state.scale;return{x:r.width/2+t.x*sc,y:r.height/2-t.y*sc,z:t.z,world:t}}
-function draw2d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#0e192b";g.fillRect(0,0,w,h);const sc=Math.min(w,h)*.34;const pts=state.vertices.map(p=>({x:w/2+p.x*sc,y:h/2-p.y*sc}));g.strokeStyle="#8ca7ca";g.lineWidth=2;g.fillStyle="rgba(61,117,185,.14)";g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.stroke();if($("gl-show-labels").checked)pts.forEach((p,i)=>{g.fillStyle="#dceaff";g.font="12px Segoe UI";g.fillText(String.fromCharCode(65+i),p.x+7,p.y-7)});state.constructions.forEach(c=>draw2Construction(g,c,sc,w,h));if(state.preview)draw2Construction(g,state.preview,sc,w,h);state.points.forEach(p=>{const q={x:w/2+p.x*sc,y:h/2-p.y*sc};g.fillStyle=state.selected.includes(p.id)?"#55d6a5":"#ffcf70";g.beginPath();g.arc(q.x,q.y,5,0,Math.PI*2);g.fill();if($("gl-show-labels").checked){g.fillStyle="#fff";g.fillText(p.name,q.x+7,q.y-7)}})}
+function draw2d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#0e192b";g.fillRect(0,0,w,h);const sc=Math.min(w,h)*.34*state.scale;const pts=state.vertices.map(p=>({x:w/2+p.x*sc,y:h/2-p.y*sc}));g.strokeStyle="#8ca7ca";g.lineWidth=2;g.fillStyle="rgba(61,117,185,.14)";g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.stroke();if($("gl-show-labels").checked)pts.forEach((p,i)=>{g.fillStyle="#dceaff";g.font="12px Segoe UI";g.fillText(String.fromCharCode(65+i),p.x+7,p.y-7)});state.constructions.forEach(c=>draw2Construction(g,c,sc,w,h));if(state.preview)draw2Construction(g,state.preview,sc,w,h);state.points.forEach(p=>{const q={x:w/2+p.x*sc,y:h/2-p.y*sc};g.fillStyle=state.selected.includes(p.id)?"#55d6a5":"#ffcf70";g.beginPath();g.arc(q.x,q.y,5,0,Math.PI*2);g.fill();if($("gl-show-labels").checked){g.fillStyle="#fff";g.fillText(p.name,q.x+7,q.y-7)}})}
 function draw2Construction(g,c,sc,w,h){const ps=(c.pointIds||[]).map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length<2)return;g.strokeStyle=c.preview?"#f6c85f":"#55d6a5";g.lineWidth=2;g.setLineDash(c.preview?[6,5]:[]);g.beginPath();ps.forEach((p,i)=>{let x=w/2+p.x*sc,y=h/2-p.y*sc;i?g.lineTo(x,y):g.moveTo(x,y)});if(c.type==="line")g.lineTo(w/2+(ps[1].x+(ps[1].x-ps[0].x)*10)*sc,h/2-(ps[1].y+(ps[1].y-ps[0].y)*10)*sc);g.stroke();g.setLineDash([])}
 function planeOf(a,b,c){const u={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},w={x:c.x-a.x,y:c.y-a.y,z:c.z-a.z};const n={x:u.y*w.z-u.z*w.y,y:u.z*w.x-u.x*w.z,z:u.x*w.y-u.y*w.x};const len=Math.hypot(n.x,n.y,n.z);if(len<1e-7)return null;n.x/=len;n.y/=len;n.z/=len;return{n,d:-(n.x*a.x+n.y*a.y+n.z*a.z)}}
 function section(plane){const hits=[];const add=p=>{if(!hits.some(q=>Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)<1e-5))hits.push(p)};state.edges.forEach(e=>{const a=state.vertices[e[0]],b=state.vertices[e[1]],da=plane.n.x*a.x+plane.n.y*a.y+plane.n.z*a.z+plane.d,db=plane.n.x*b.x+plane.n.y*b.y+plane.n.z*b.z+plane.d;if(Math.abs(da)<1e-7)add({...a});if(da*db< -1e-10){const t=da/(da-db);add({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})}});if(hits.length<3)return hits;const center=hits.reduce((s,p)=>({x:s.x+p.x/hits.length,y:s.y+p.y/hits.length,z:s.z+p.z/hits.length}),{x:0,y:0,z:0});let u={x:hits[0].x-center.x,y:hits[0].y-center.y,z:hits[0].z-center.z},ul=Math.hypot(u.x,u.y,u.z);u={x:u.x/ul,y:u.y/ul,z:u.z/ul};const vv={x:plane.n.y*u.z-plane.n.z*u.y,y:plane.n.z*u.x-plane.n.x*u.z,z:plane.n.x*u.y-plane.n.y*u.x};hits.sort((a,b)=>Math.atan2((a.y-center.y)*vv.y+(a.z-center.z)*vv.z+(a.x-center.x)*vv.x,(a.x-center.x)*u.x+(a.y-center.y)*u.y+(a.z-center.z)*u.z)-Math.atan2((b.y-center.y)*vv.y+(b.z-center.z)*vv.z+(b.x-center.x)*vv.x,(b.x-center.x)*u.x+(b.y-center.y)*u.y+(b.z-center.z)*u.z));return hits}
@@ -771,10 +808,10 @@ function makeConstruction(){const ps=state.selected.map(id=>state.points.find(p=
 window.glPreview=function(){const c=makeConstruction();if(c.error){say(c.error);return}if(c.type==="plane"&&c.polygon.length<3){say("Плоскость построена, но не образует многоугольного сечения внутри этого тела.");state.preview=c}else{state.preview={...c,preview:true};say("Предпросмотр готов. Он не сохранён в композиции. Нажмите «Построить», чтобы зафиксировать.")}glDraw()};
 window.glCommit=function(){const c=state.preview||makeConstruction();if(c.error){say(c.error);return}if(c.type==="plane"&&c.polygon.length<3){say("Плоскость не пересекает тело по многоугольнику; зафиксировать сечение нельзя.");return}remember();const copy=JSON.parse(JSON.stringify(c));delete copy.preview;state.constructions.push(copy);state.preview=null;renderLists();glDraw();say("Построение зафиксировано и войдёт в файл композиции.")};
 window.glUndo=function(){if(!state.history.length){say("История действий пуста.");return}restore(state.history.pop());say("Последнее действие отменено.")};
-window.glResetCamera=function(){state.rotation={x:-.48,y:.65};state.scale=1;glDraw()};
+window.glResetCamera=function(){state.rotation={x:-.48,y:.65};state.scale=state.dimension==="3d"?.48:.82;glDraw();updateZoomLabel()};\nwindow.glZoom=function(direction){state.scale=Math.max(.16,Math.min(2.4,state.scale*(direction>0?1.18:1/1.18)));glDraw();updateZoomLabel()};\nfunction updateZoomLabel(){const el=$("gl-zoom-value");if(el)el.textContent=Math.round(state.scale*100)+"%"}\ncanvas().addEventListener("wheel",e=>{e.preventDefault();state.scale=Math.max(.16,Math.min(2.4,state.scale*(e.deltaY<0?1.10:1/1.10)));glDraw();updateZoomLabel()},{passive:false});
 window.glNew=function(){if(!confirm("Создать новую композицию? Несохранённые изменения будут потеряны."))return;state.points=[];state.selected=[];state.constructions=[];state.preview=null;state.history=[];renderLists();glDraw();say("Создана пустая композиция на основе текущей фигуры.")};
 window.glSave=function(){const data={format:"mathhelper.geometry",schemaVersion:1,name:$("gl-shape").selectedOptions[0].text,createdUtc:new Date().toISOString(),scene:{dimension:state.dimension,renderMode:state.render,buildMode:state.mode,shape:{type:state.shape,parameters:state.params},rotation:state.rotation,scale:state.scale,vertices:state.vertices,faces:state.faces,edges:state.edges,points:state.points,constructions:state.constructions}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="geometry-"+state.shape+"-"+new Date().toISOString().slice(0,10)+".mhgeo";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);say("Композиция экспортирована в файл .mhgeo.")};
-window.glLoadFile=function(e){const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5*1024*1024){say("Файл слишком большой. Максимальный размер — 5 МБ.");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(d.format!=="mathhelper.geometry"||d.schemaVersion!==1||!d.scene||!Array.isArray(d.scene.vertices)||!Array.isArray(d.scene.faces)||!Array.isArray(d.scene.points)||!Array.isArray(d.scene.constructions))throw new Error("Неизвестный формат или версия файла.");const s=d.scene;if(!["2d","3d"].includes(s.dimension)||s.vertices.length>500||s.faces.length>500||s.points.length>500||s.constructions.length>200)throw new Error("Файл содержит недопустимое количество объектов.");state.dimension=s.dimension;state.shape=s.shape.type;state.params=s.shape.parameters||{};state.render=s.renderMode||"solid";state.mode=s.buildMode||"free";state.vertices=s.vertices;state.faces=s.faces;state.edges=s.edges||[];state.points=s.points;state.constructions=s.constructions;state.rotation=s.rotation||{x:-.48,y:.65};state.scale=s.scale||1;state.preview=null;state.selected=[];state.history=[];$("gl-dimension").value=state.dimension;$("gl-build-mode").value=state.mode;renderParams();$("gl-shape").innerHTML=(state.dimension==="3d"?shapes3:shapes2).map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");$("gl-shape").value=state.shape;$("gl-scene-label").textContent=d.name||state.shape;renderLists();glDraw();say("Композиция успешно открыта: "+f.name)}catch(err){say("Не удалось открыть композицию: "+err.message)}e.target.value=""};reader.readAsText(f)};
+window.glLoadFile=function(e){const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5*1024*1024){say("Файл слишком большой. Максимальный размер — 5 МБ.");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(d.format!=="mathhelper.geometry"||d.schemaVersion!==1||!d.scene||!Array.isArray(d.scene.vertices)||!Array.isArray(d.scene.faces)||!Array.isArray(d.scene.points)||!Array.isArray(d.scene.constructions))throw new Error("Неизвестный формат или версия файла.");const s=d.scene;if(!["2d","3d"].includes(s.dimension)||s.vertices.length>500||s.faces.length>500||s.points.length>500||s.constructions.length>200)throw new Error("Файл содержит недопустимое количество объектов.");state.dimension=s.dimension;state.shape=s.shape.type;state.params=s.shape.parameters||{};state.render=s.renderMode||"solid";state.mode=s.buildMode||"free";state.vertices=s.vertices;state.faces=s.faces;state.edges=s.edges||[];state.points=s.points;state.constructions=s.constructions;state.rotation=s.rotation||{x:-.48,y:.65};state.scale=s.scale||.48;state.preview=null;state.selected=[];state.history=[];$("gl-dimension").value=state.dimension;$("gl-build-mode").value=state.mode;renderParams();$("gl-shape").innerHTML=(state.dimension==="3d"?shapes3:shapes2).map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");$("gl-shape").value=state.shape;$("gl-scene-label").textContent=d.name||state.shape;renderLists();glDraw();say("Композиция успешно открыта: "+f.name)}catch(err){say("Не удалось открыть композицию: "+err.message)}e.target.value=""};reader.readAsText(f)};
 window.glFullscreen=function(){const el=$("geometry-lab");if(!document.fullscreenElement){if(el.requestFullscreen)el.requestFullscreen().catch(()=>say("Полноэкранный режим недоступен в этом браузере."))}else document.exitFullscreen()};
 window.glOpen=function(){ $("geometry-lab").style.display="block";$("gl-dimension").value=state.dimension;$("gl-build-mode").value=state.mode;$("gl-tool").value=state.tool;$("gl-shape").value=state.shape;renderParams();$("gl-scene-label").textContent=$("gl-shape").selectedOptions[0].text+" · "+state.dimension.toUpperCase();renderLists();requestAnimationFrame(resize);};
 window.glClose=function(){if(document.fullscreenElement)document.exitFullscreen();$("geometry-lab").style.display="none"};
