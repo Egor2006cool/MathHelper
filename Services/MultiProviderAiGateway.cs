@@ -443,8 +443,8 @@ namespace TutorAiSystem.Services
                             {
                                 if (response.ProviderWideLimit)
                                 {
-                                    int seconds = response.RetryAfterSeconds.HasValue ? Math.Min(86400, response.RetryAfterSeconds.Value) : 60;
-                                    _providerCooldownUntil = DateTime.UtcNow.AddSeconds(Math.Max(1, seconds));
+                                    int providerCooldownSeconds = response.RetryAfterSeconds.HasValue ? Math.Min(86400, response.RetryAfterSeconds.Value) : 60;
+                                    _providerCooldownUntil = DateTime.UtcNow.AddSeconds(Math.Max(1, providerCooldownSeconds));
                                     return response;
                                 }
                                 int seconds = response.RetryAfterSeconds.HasValue ? Math.Min(3600, response.RetryAfterSeconds.Value) : 30;
