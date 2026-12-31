@@ -73,7 +73,16 @@
                     </button>
                     <button id="btn-mistakes-open" class="btn-warning-action" style="display: none;" onclick="openMistakesModal()">⚡ Работа над ошибками</button>
                     <button id="btn-toggle-view" class="btn-primary" style="display: none;" onclick="toggleView()">Сгенерировать задания</button>
+                    <button id="btn-test-ai-providers" class="btn-secondary" onclick="testAiProviders()" title="Проверить подключение OpenRouter, Z.ai и Cloudflare Workers AI">🧪 Проверить AI-провайдеры</button>
                 </div>
+            </div>
+            <div id="ai-provider-test-panel" class="task-card" style="display: none; margin: 12px 0 18px; padding: 16px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                    <b>Проверка AI-провайдеров</b>
+                    <button class="btn-secondary" style="padding:4px 10px;" onclick="document.getElementById('ai-provider-test-panel').style.display='none'">Скрыть</button>
+                </div>
+                <div id="ai-provider-test-summary" style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">Проверка ещё не запускалась.</div>
+                <div id="ai-provider-test-results" style="display:grid; gap:8px;"></div>
             </div>
 
             <!-- ВИД 0: ГЛАВНАЯ СТРАНИЦА -->
