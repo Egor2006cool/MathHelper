@@ -2078,7 +2078,6 @@ namespace TutorAiSystem.Controllers
         {
             var all = new List<TaskCandidateDto>();
             int generatorId = 1;
-            int consecutiveEmptyBatches = 0;
             foreach (var plan in plans.Where(p => p != null && p.Count > 0))
             {
                 // Request a reserve because topic, mathematical and structural checks reject candidates.
