@@ -1754,159 +1754,10 @@ namespace TutorAiSystem.Controllers
                     currentRound++;
                 }
 
-                // AI-first policy: local templates only fill deficits after AI generation and validation.
-                foreach (var plan in quotaPlans)
-                {
-                    if (plan == null || plan.Count <= 0 || !MathTemplateEngine.SupportsTopic(plan.TopicId)) continue;
-                    string quotaKey = BuildQuotaKey(plan.TopicId, plan.Difficulty);
-                    int alreadyApproved = approvedTasks.Count(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase));
-                    int needed = Math.Max(0, plan.Count - alreadyApproved);
-                    if (needed == 0) continue;
-                    int attempts = 0, noNewStructureAttempts = 0;
-                    int maxAttempts = Math.Max(40, needed * 30);
-                    int maxSameStructure = Math.Max(1, Math.Min(2, (int)Math.Ceiling(plan.Count / 4.0)));
-                    var structureCounts = approvedTasks
-                        .Where(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase))
-                        .GroupBy(t => BuildStructuralFingerprint(t.Question), StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
-                    while (needed > 0 && attempts < maxAttempts && noNewStructureAttempts < 20)
-                    {
-                        attempts++;
-                        GeneratedMathModel model;
-                        try { model = MathTemplateEngine.Generate(plan.TopicId, plan.Difficulty); }
-                        catch (Exception ex)
-                        {
-                            MathGenerationDiagnostics.Write(jobId, "local_template_error", plan.TopicId + " | " + plan.Difficulty + " | " + ex.GetType().Name + ": " + ex.Message);
-                            noNewStructureAttempts++; continue;
-                        }
-                        if (model == null || string.IsNullOrWhiteSpace(model.TemplateId) ||
-                            !string.Equals((model.Difficulty ?? "").Trim(), (plan.Difficulty ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
-                        { noNewStructureAttempts++; continue; }
-                        var topicMeta = TopicCatalogService.ResolveTopic(plan.TopicId);
-                        if (topicMeta == null || !ValidateSemanticContract(topicMeta, model, out _))
-                        { noNewStructureAttempts++; continue; }
-                        string fingerprint = BuildStructuralFingerprint(model.QuestionLatex);
-                        if (string.IsNullOrWhiteSpace(fingerprint))
-                        { noNewStructureAttempts++; continue; }
-                        int sameShape = structureCounts.TryGetValue(fingerprint, out int usedShape) ? usedShape : 0;
-                        if (sameShape >= maxSameStructure)
-                        { noNewStructureAttempts++; continue; }
-                        string normQ = NormalizeForComparison(model.QuestionLatex);
-                        if (seenQuestions.Contains(normQ) || studentHistorySet.Contains(normQ))
-                        { noNewStructureAttempts++; continue; }
-                        bool mathPassed = true;
-                        if (MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId))
-                        {
-                            var mathCore = MathCorePipeline.ProcessExactEquation(model.QuestionLatex);
-                            if (IsExactEquationTask(plan.TopicId, model.QuestionLatex, mathCore, plan.Difficulty))
-                            {
-                                model.AnswerLatex = mathCore.Answer;
-                                model.SolutionLatex = mathCore.Solution;
-                                model.StructuredSolution = mathCore.StructuredSolution;
-                            }
-                            else mathPassed = false;
-                        }
-                        else if (IsCasApplicableTopic(plan.TopicId))
-                        {
-                            var mathCore = MathCorePipeline.ProcessCandidate(model.QuestionLatex);
-                            if (mathCore.IsPublishable)
-                            {
-                                model.AnswerLatex = mathCore.Answer;
-                                model.SolutionLatex = mathCore.Solution;
-                                model.StructuredSolution = mathCore.StructuredSolution;
-                            }
-                            else if (CasEngineService.TrySolveTaskText(model.QuestionLatex, out string casAnswer, out _))
-                                mathPassed = !string.IsNullOrWhiteSpace(casAnswer) && MathAnswerComparer.AreEquivalent(model.AnswerLatex, casAnswer);
-                            else mathPassed = false;
-                        }
-                        if (!mathPassed || !LatexSanitizer.IsValid(model.QuestionLatex))
-                        { noNewStructureAttempts++; continue; }
-                        var structuredSol = model.StructuredSolution ?? LlmSolutionParser.Parse(model.SolutionLatex, model.AnswerLatex, model.TemplateId);
-                        var solValidation = SolutionValidator.Validate(model.QuestionLatex, structuredSol, model.AnswerLatex);
-                        if (!solValidation.IsValid)
-                        { noNewStructureAttempts++; continue; }
-                        seenQuestions.Add(normQ);
-                        structureCounts[fingerprint] = sameShape + 1;
-                        approvedTasks.Add(new FinalTaskDto
-                        {
-                            TaskId = Guid.NewGuid().ToString("N"), TopicId = plan.TopicId, Topic = plan.SubTopic,
-                            Difficulty = plan.Difficulty, Question = LatexSanitizer.Sanitize(model.QuestionLatex),
-                            Solution = LatexSanitizer.SanitizeSolution(model.SolutionLatex),
-                            Answer = LatexSanitizer.SanitizeAnswer(model.AnswerLatex),
-                            Grade = plan.StudentGrade > 0 ? plan.StudentGrade : targetGrade, StructuredSolution = structuredSol,
-                            GenerationMethod = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId) ? "local_template_exact_core" : "local_template",
-                            GenerationDetails = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId)
-                                ? "ИИ не заполнил квоту. Условие создано резервным локальным MathTemplateEngine; ответ и решение независимо получены точным MathCorePipeline и прошли проверки."
-                                : "ИИ не заполнил квоту. Условие и решение созданы резервным локальным MathTemplateEngine. Проверены соответствие теме, LaTeX и структура решения; независимая математическая перепроверка выполняется только там, где для темы доступен поддерживаемый решатель или CAS. Это не копия записи из банка."
-                        });
-                        needed--; noNewStructureAttempts = 0;
-                    }
-                    MathGenerationDiagnostics.Write(jobId, "local_template_fallback_summary",
-                        plan.TopicId + " | " + plan.Difficulty + " | remaining=" + needed + " | attempts=" + attempts);
-                }
-
-                // Deterministic fallback: construct fresh linear equations only for still-missing
-                // linear quotas. Every fallback candidate passes the same exact validation gates.
-                foreach (var quotaPlan in quotaPlans.Where(p => MathCoreTopicPolicy.IsLinearTopic(p.TopicId)))
-                {
-                    string quotaKey = BuildQuotaKey(quotaPlan.TopicId, quotaPlan.Difficulty);
-                    int have = approvedTasks.Count(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase));
-                    int missing = Math.Max(0, quotaPlan.Count - have);
-                    if (missing == 0) continue;
-                    var fallbackQuestions = ExactLinearEquationFallbackGenerator.Generate(
-                        quotaPlan.TopicId, quotaPlan.Difficulty, missing * 5, quotaPlan.TopicId.GetHashCode() ^ missing);
-                    int acceptedFallback = 0;
-                    int maxSameStructure = Math.Max(1, Math.Min(2, (int)Math.Ceiling(quotaPlan.Count / 4.0)));
-                    var structureCounts = approvedTasks
-                        .Where(t => string.Equals(BuildQuotaKey(t.TopicId, t.Difficulty), quotaKey, StringComparison.OrdinalIgnoreCase))
-                        .GroupBy(t => BuildStructuralFingerprint(t.Question), StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
-                    foreach (var question in fallbackQuestions)
-                    {
-                        if (acceptedFallback >= missing) break;
-                        string fingerprint = BuildStructuralFingerprint(question);
-                        int sameShape = structureCounts.TryGetValue(fingerprint, out int usedShape) ? usedShape : 0;
-                        if (sameShape >= maxSameStructure)
-                        {
-                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", "structure_repeat | " + quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | " + question);
-                            continue;
-                        }
-                        string normalized = NormalizeForComparison(question);
-                        if (!seenQuestions.Add(normalized) || studentHistorySet.Contains(normalized)) continue;
-                        var exact = MathCorePipeline.ProcessExactEquation(question);
-                        if (!MathCoreTopicPolicy.MatchesTask(quotaPlan.TopicId, question, quotaPlan.Difficulty, exact) ||
-                            !LatexSanitizer.IsValid(question))
-                        {
-                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | " + question);
-                            continue;
-                        }
-                        exact.StructuredSolution.Difficulty = quotaPlan.Difficulty;
-                        var validation = SolutionValidator.Validate(question, exact.StructuredSolution, exact.Answer);
-                        if (!validation.IsValid)
-                        {
-                            MathGenerationDiagnostics.Write(jobId, "fallback_rejected", "solution_validation_reject: " + string.Join("; ", validation.Issues ?? new List<string>()) + " | " + question);
-                            continue;
-                        }
-                        approvedTasks.Add(new FinalTaskDto
-                        {
-                            TaskId = CreateTaskId("fallback"),
-                            Question = LatexSanitizer.Sanitize(question),
-                            Solution = LatexSanitizer.SanitizeSolution(exact.Solution),
-                            Answer = LatexSanitizer.SanitizeAnswer(exact.Answer),
-                            Topic = quotaPlan.SubTopic,
-                            TopicId = quotaPlan.TopicId,
-                            Difficulty = quotaPlan.Difficulty,
-                            Grade = quotaPlan.StudentGrade > 0 ? quotaPlan.StudentGrade : targetGrade,
-                            StructuredSolution = exact.StructuredSolution,
-                            GenerationMethod = "local_exact_fallback",
-                            GenerationDetails = "ИИ не обеспечил всю квоту, поэтому для линейной темы использован резервный ExactLinearEquationFallbackGenerator. Он самостоятельно создал новое условие; MathCorePipeline решил уравнение и прошёл проверки темы, сложности и структуры решения. Это локальная резервная генерация, а не копирование задания из банка с заменой чисел."
-                        });
-                        acceptedFallback++;
-                        structureCounts[fingerprint] = sameShape + 1;
-                    }
-                    MathGenerationDiagnostics.Write(jobId, "fallback_summary",
-                        quotaPlan.TopicId + " | " + quotaPlan.Difficulty + " | missing=" + missing + " | accepted=" + acceptedFallback);
-                }
+                // AI-only publication: local template and deterministic fallback generators
+                // cannot fill missing quotas or masquerade as AI output.
+                MathGenerationDiagnostics.Write(jobId, "ai_only_policy",
+                    "Published tasks must originate from AI conditions; local template fallbacks are disabled.");
 
                 if (approvedTasks.Any())
                 {
@@ -2231,8 +2082,8 @@ namespace TutorAiSystem.Controllers
             int consecutiveEmptyBatches = 0;
             foreach (var plan in plans.Where(p => p != null && p.Count > 0))
             {
-                // One sequential model call per quota, requesting a controlled candidate reserve.
-                int candidateTarget = Math.Min(30, Math.Max(plan.Count + 2, plan.Count * 2));
+                // Request a reserve because topic, mathematical and structural checks reject candidates.
+                int candidateTarget = Math.Min(30, Math.Max(plan.Count + 4, plan.Count * 3));
                 var generatorPlan = new SubTaskBatchPlan
                 {
                     BatchId = plan.BatchId * 100 + generatorId,
@@ -2250,15 +2101,13 @@ namespace TutorAiSystem.Controllers
                     plan.TopicId + " | " + plan.Difficulty + " | requested=" + candidateTarget +
                     " | returned=" + returnedCount);
 
-                consecutiveEmptyBatches = returnedCount == 0 ? consecutiveEmptyBatches + 1 : 0;
-                if (consecutiveEmptyBatches >= 2)
+                // An empty batch for one quota must not suppress attempts for later topics.
+                if (AiProviderService.IsDailyLimitReached(jobId))
                 {
                     MathGenerationDiagnostics.Write(jobId, "ai_generation_stop",
-                        "Two consecutive empty candidate batches; remaining AI topic calls skipped.");
+                        "A provider daily limit was reported; remaining AI calls cannot be completed.");
                     break;
                 }
-
-                if (AiProviderService.IsDailyLimitReached(jobId)) break;
             }
 
             foreach (var cand in all)
@@ -2270,7 +2119,7 @@ namespace TutorAiSystem.Controllers
             }
 
             var unique = MergeUniqueCandidates(new List<TaskCandidateDto>(), all);
-            return unique.Take(totalRequested * 2).ToList();
+            return unique;
         }
 
         private static List<TaskCandidateDto> ApplyStructuralDiversityFilter(
@@ -2315,13 +2164,8 @@ namespace TutorAiSystem.Controllers
             if (plan == null || plan.Count <= 0) return new List<TaskCandidateDto>();
 
             bool strictEquationTopic = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId);
+            // The bank is not a source of generation examples; it is reserved for evaluation/history.
             string templatesBlock = "";
-            if (!strictEquationTopic && plan.TemplateExamples != null && plan.TemplateExamples.Any())
-            {
-                templatesBlock = "\nЭТАЛОННЫЕ ЗАДАЧИ ИЗ БАНКА:\n"
-                    + string.Join("\n", plan.TemplateExamples.Take(6).Select((ex, idx) => $"[Образец {idx + 1}]: {ex}"))
-                    + "\nИспользуй их как эталон структуры и уровня, но НЕ копируй формулировки и числа.\n";
-            }
 
             string systemPrompt =
 @"Ты — независимый составитель экзаменационных задач ЦТ/ЦЭ по математике в Беларуси.
@@ -2414,7 +2258,10 @@ ID генератора: {agentId}.
 5. Условие должно быть самодостаточным и заканчиваться чётким вопросом.
 6. Не используй Markdown-кодовые блоки.
 7. Верни СТРОГО JSON-массив строк.
-8. Количество строк должно быть ровно {plan.Count}.";
+8. Количество строк должно быть ровно {plan.Count}.
+9. Структурное разнообразие обязательно: используй разные математические конструкции и разные способы постановки.
+10. Не создавай серию задач одного типа с заменой чисел; максимум две задачи одной структурной формы.
+11. Перед выдачей проверь, что формы задач действительно различаются, а не только коэффициенты и знаки.";
             }
 
             int preferredProviderOffset = MultiProviderAiGateway.GetNextGenerationProviderOffset();
