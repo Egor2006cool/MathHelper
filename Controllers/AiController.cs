@@ -852,9 +852,28 @@ namespace TutorAiSystem.Controllers
                 await Task.Delay(1000);
             }
 
+            var cloudflareKeys = ProtectedApiKeyStore.Load("cloudflare")
+                .Count(entry =>
+                {
+                    if (string.IsNullOrWhiteSpace(entry)) return false;
+                    int separator = entry.IndexOf('|');
+                    if (separator <= 0 || separator == entry.Length - 1) return false;
+                    string accountId = entry.Substring(0, separator).Trim();
+                    string token = entry.Substring(separator + 1).Trim();
+                    return Regex.IsMatch(accountId, "^[a-fA-F0-9]{32}$") && !string.IsNullOrWhiteSpace(token);
+                });
+
+            var providerKeyCounts = new Dictionary<string, int>
+            {
+                ["OpenRouter"] = ProtectedApiKeyStore.Load("openrouter").Count,
+                ["Z.ai"] = ProtectedApiKeyStore.Load("zai").Count,
+                ["Cloudflare Workers AI"] = cloudflareKeys
+            };
+
             return Ok(new
             {
                 Provider = "Multi-provider (OpenRouter, Z.ai, Cloudflare Workers AI)",
+                ProviderKeyCounts = providerKeyCounts,
                 VerifiedWorkingModels = verifiedWorkingModels,
                 TestReport = testReport
             });
