@@ -75,7 +75,7 @@ namespace TutorAiSystem.Services
                 return "";
             }
 
-            return await CallProviderAsync(ring, parts[0], parts[1], systemPrompt, userPrompt, temperature, validator, jobId);
+            return await CallProviderAsync(ring, parts[0], parts[1], systemPrompt, userPrompt, temperature, validator, jobId, 2);
         }
 
         public static async Task<string> CallCascadeAsync(
@@ -92,19 +92,28 @@ namespace TutorAiSystem.Services
                 return "";
             }
 
+            // Visit each provider once per generation request. Repeating OpenRouter's
+            // alternate model slots here multiplied latency and load without improving
+            // the chance of reaching a healthy independent provider.
             int start = ((preferredModelOffset % Models.Length) + Models.Length) % Models.Length;
+            var visitedProviders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int step = 0; step < Models.Length; step++)
             {
                 int index = (start + step) % Models.Length;
                 string[] parts = Models[index].Split(new[] { "::" }, 2, StringSplitOptions.None);
-                if (parts.Length != 2) continue;
+                if (parts.Length != 2 || !visitedProviders.Add(parts[0])) continue;
 
                 ProviderKeyRing ring = GetRing(parts[0]);
                 if (ring == null || !ring.HasCredentials || ring.IsCoolingDown)
+                {
+                    MathGenerationDiagnostics.Write(jobId, "provider_skipped",
+                        "provider=" + parts[0] + "; reason=" +
+                        (ring == null || !ring.HasCredentials ? "no_credentials" : "provider_cooldown"));
                     continue;
+                }
 
                 string answer = await CallProviderAsync(
-                    ring, parts[0], parts[1], systemPrompt, userPrompt, temperature, validator, jobId);
+                    ring, parts[0], parts[1], systemPrompt, userPrompt, temperature, validator, jobId, 1);
                 if (!string.IsNullOrWhiteSpace(answer))
                     return answer;
             }
@@ -113,7 +122,7 @@ namespace TutorAiSystem.Services
                 "Все настроенные провайдеры либо недоступны, либо не вернули ответ, прошедший проверку.",
                 jobId);
             MathGenerationDiagnostics.Write(jobId, "provider_cascade_exhausted",
-                "providers=OpenRouter,Z.ai,Cloudflare; modelSlots=" + Models.Length);
+                "providers=OpenRouter,Z.ai,Cloudflare; uniqueProviderAttempts=" + visitedProviders.Count);
             return "";
         }
 
@@ -125,7 +134,8 @@ namespace TutorAiSystem.Services
             string userPrompt,
             double temperature,
             Func<string, bool> validator,
-            string jobId)
+            string jobId,
+            int maxCredentialAttempts)
         {
             ProviderResponse response = await ring.ExecuteAsync(jobId, async credential =>
             {
@@ -191,7 +201,7 @@ namespace TutorAiSystem.Services
                         };
                     }
                 }
-            });
+            }, maxCredentialAttempts);
 
             if (response != null && !string.IsNullOrWhiteSpace(response.Text))
             {
@@ -313,7 +323,7 @@ namespace TutorAiSystem.Services
             {
                 AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
             };
-            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
         }
 
         private sealed class ProviderCredential
@@ -365,7 +375,7 @@ namespace TutorAiSystem.Services
                 get { lock (_sync) return _providerCooldownUntil > DateTime.UtcNow; }
             }
 
-            public async Task<ProviderResponse> ExecuteAsync(string jobId, Func<ProviderCredential, Task<ProviderResponse>> action)
+            public async Task<ProviderResponse> ExecuteAsync(string jobId, Func<ProviderCredential, Task<ProviderResponse>> action, int maxCredentialAttempts)
             {
                 await _semaphore.WaitAsync();
                 try
@@ -394,7 +404,7 @@ namespace TutorAiSystem.Services
                         _nextIndex++;
                     }
                     ProviderResponse lastResponse = null;
-                    foreach (var credential in candidates.Take(2))
+                    foreach (var credential in candidates.Take(Math.Max(1, Math.Min(5, maxCredentialAttempts))))
                     {
                         ProviderResponse response;
                         try { response = await action(credential); }
