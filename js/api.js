@@ -106,6 +106,20 @@
         return await response.json();
     },
 
+    async testAiProviders() {
+        const response = await fetch('/api/ai/test', {
+            method: 'GET',
+            headers: this.getHeaders()
+        });
+        if (response.status === 401) {
+            this.handleUnauthorized();
+            throw new Error("Требуется авторизация.");
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.Message || data.Error || "Не удалось проверить AI-провайдеры.");
+        return data;
+    },
+
     async startAiGeneration(payload) {
         const response = await fetch('/api/ai/generate', {
             method: 'POST',
