@@ -59,7 +59,10 @@ namespace TutorAiSystem.Services
                 value = value.Substring(firstMath + 1, lastMath - firstMath - 1);
 
             value = value.Replace(@"\left", "").Replace(@"\right", "");
-            value = Regex.Replace(value, @"\\frac\s*\{[^{}]*\}\s*\{[^{}]*\}", "FRAC");
+            value = Regex.Replace(value, @"\(\s*x\s*[+-]\s*0(?:[.,]0+)?\s*\)", "x", RegexOptions.IgnoreCase);
+            value = Regex.Replace(value, @"\(\s*0(?:[.,]0+)?\s*\+\s*x\s*\)", "x", RegexOptions.IgnoreCase);
+            value = Regex.Replace(value, @"\(\s*x\s*\)", "x", RegexOptions.IgnoreCase);
+            value = Regex.Replace(value, @"\\d?frac\s*\{[^{}]*\}\s*\{[^{}]*\}", "FRAC");
             value = Regex.Replace(value, @"\d+(?:[.,]\d+)?", "N");
             value = Regex.Replace(value, @"\s+", "");
             return value.Trim();

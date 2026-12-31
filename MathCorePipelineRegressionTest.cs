@@ -98,6 +98,17 @@ namespace TutorAiSystem.Services
                 "Basic difficulty must accept a simple integer equation.", failures);
             Assert(MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\frac{1}{2}x+3=0$.", "Средний"),
                 "Medium difficulty must accept a rational-coefficient equation.", failures);
+            Assert(MathCoreTopicPolicy.MatchesDifficulty("alg-07-linear-eq", "Решите уравнение $3(x+0)=15$.", "Базовый"),
+                "Parentheses that only add zero must not inflate basic difficulty.", failures);
+            Assert(!MathCoreTopicPolicy.MatchesDifficulty("math-06-equations-brackets", "Решите уравнение $3(x+0)=15$.", "Базовый"),
+                "A zero-only bracket pair must not satisfy a bracket-required topic.", failures);
+
+            var hardLinearTemplate = MathTemplateEngine.Generate(MathCoreTopicPolicy.LinearEquations, "Сложный");
+            var hardLinearResult = MathCorePipeline.ProcessExactEquation(hardLinearTemplate.QuestionLatex);
+            Assert(MathCoreTopicPolicy.MatchesTask(MathCoreTopicPolicy.LinearEquations,
+                    hardLinearTemplate.QuestionLatex, "Сложный", hardLinearResult),
+                "The local hard linear template must pass the exact-core difficulty gate.", failures);
+
             Assert(MathCoreTopicPolicy.MatchesDifficulty(@"Решите уравнение $\frac{1}{2}(x+3)=x-1$.", "Сложный"),
                 "Hard difficulty must require and accept multiple structural features.", failures);
             Assert(!MathCoreTopicPolicy.MatchesDifficulty("Решите уравнение $2x-6=0$.", "Сложный"),
@@ -128,6 +139,10 @@ namespace TutorAiSystem.Services
                 ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x+4)=15$.") !=
                 ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x-4)=15$."),
                 "Different operator arrangements must have different structural fingerprints.", failures);
+            Assert(
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3(x+0)=15$.") ==
+                ExactLinearEquationFallbackGenerator.GetStructuralFingerprint("Решите уравнение $3x=15$."),
+                "Adding zero inside parentheses must not create a new structural fingerprint.", failures);
 
             foreach (string topicId in new[]
             {

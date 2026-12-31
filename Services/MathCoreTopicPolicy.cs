@@ -46,11 +46,19 @@ namespace TutorAiSystem.Services
             return IsSupportedQuestionForm(question) && MatchesTopic(topicId, result);
         }
 
-        public static int CalculateComplexityScore(string topicId, string question)
+        private static string NormalizeForComplexity(string question)
         {
             string q = (question ?? "").Replace(@"\(", "").Replace(@"\)", "")
-                .Replace(@"\[", "").Replace(@"\]", "")
-                .Replace(@"\left", "").Replace(@"\right", "");
+                .Replace(@"\[", "").Replace(@"\]", "").Replace(@"\left", "").Replace(@"\right", "");
+            q = Regex.Replace(q, @"\(\s*x\s*[+-]\s*0(?:[.,]0+)?\s*\)", "x", RegexOptions.IgnoreCase);
+            q = Regex.Replace(q, @"\(\s*0(?:[.,]0+)?\s*\+\s*x\s*\)", "x", RegexOptions.IgnoreCase);
+            q = Regex.Replace(q, @"\(\s*x\s*\)", "x", RegexOptions.IgnoreCase);
+            return q;
+        }
+
+        public static int CalculateComplexityScore(string topicId, string question)
+        {
+            string q = NormalizeForComplexity(question);
             bool requiredBrackets = RequiresBrackets(topicId);
             bool hasBrackets = q.Contains("(") || q.Contains(")");
             bool hasFraction = q.Contains(@"\frac") || q.Contains(@"\dfrac") || Regex.IsMatch(q, @"\d\s*/\s*\d");
@@ -76,8 +84,9 @@ namespace TutorAiSystem.Services
         {
             string level = (difficulty ?? "").Trim().ToLowerInvariant();
             if (level.Length == 0) return true;
-            if (RequiresBrackets(topicId) && !(question ?? "").Contains("(") && !(question ?? "").Contains(")")) return false;
-            int score = CalculateComplexityScore(topicId, question);
+            string normalizedQuestion = NormalizeForComplexity(question);
+            if (RequiresBrackets(topicId) && !normalizedQuestion.Contains("(") && !normalizedQuestion.Contains(")")) return false;
+            int score = CalculateComplexityScore(topicId, normalizedQuestion);
             if (level.Contains("баз") || level.Contains("easy")) return score == 0;
             if (level.Contains("сред") || level.Contains("medium")) return score >= 1 && score <= 2;
             if (level.Contains("слож") || level.Contains("hard")) return score >= 3;

@@ -1782,7 +1782,8 @@ namespace TutorAiSystem.Services
 
                 string t1 = $"x {(b1 >= 0 ? $"+ {b1}" : $"- {Math.Abs(b1)}")}";
                 string t2 = $"x {(b2 >= 0 ? $"+ {b2}" : $"- {Math.Abs(b2)}")}";
-                string eq = $"\\frac{{{t1}}}{{2}} - \\frac{{{t2}}}{{3}} = {C}";
+                string constantTerm = C >= 0 ? $"+ {C}" : $"- {Math.Abs(C)}";
+                string eq = $"\\frac{{{t1}}}{{2}} = \\frac{{{t2}}}{{3}} {constantTerm}";
 
                 var parameters = new Dictionary<string, object>
                 {

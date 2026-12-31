@@ -43,6 +43,12 @@ namespace TutorAiSystem.Services
 
         public static bool HasAnyKeys => OpenRouter.HasCredentials || Zai.HasCredentials || Cloudflare.HasCredentials;
 
+        private static int _nextGenerationProviderOffset;
+        public static int GetNextGenerationProviderOffset()
+        {
+            return (Interlocked.Increment(ref _nextGenerationProviderOffset) - 1) % 3;
+        }
+
         public static async Task<string> CallExactAsync(
             string systemPrompt,
             string userPrompt,
