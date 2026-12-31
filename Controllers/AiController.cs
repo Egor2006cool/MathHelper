@@ -282,7 +282,9 @@ namespace TutorAiSystem.Controllers
 
             bool bankUsed = plans.Any(p => p != null && !MathCoreTopicPolicy.IsStrictEquationTopic(p.TopicId) &&
                 p.TemplateExamples != null && p.TemplateExamples.Any());
-            bool localTemplates = tasks.Any(t => string.Equals(t.GenerationMethod, "local_template", StringComparison.OrdinalIgnoreCase));
+            bool localTemplates = tasks.Any(t =>
+                string.Equals(t.GenerationMethod, "local_template", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t.GenerationMethod, "local_template_exact_core", StringComparison.OrdinalIgnoreCase));
             audit.BankUsageSummary = bankUsed
                 ? "Банк использовался только как справочник примеров для ИИ. Запрос запрещает копировать образцы и менять в них только числа; происхождение каждой принятой задачи указано отдельно. "
                 : "Эталонные примеры из банка в этой генерации не использовались. ";
@@ -1835,7 +1837,7 @@ namespace TutorAiSystem.Controllers
                             GenerationMethod = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId) ? "local_template_exact_core" : "local_template",
                             GenerationDetails = MathCoreTopicPolicy.IsStrictEquationTopic(plan.TopicId)
                                 ? "ИИ не заполнил квоту. Условие создано резервным локальным MathTemplateEngine; ответ и решение независимо получены точным MathCorePipeline и прошли проверки."
-                                : "ИИ не заполнил квоту. Условие создано резервным локальным MathTemplateEngine; результат прошёл тематические, математические и структурные проверки. Это не копия записи из банка."
+                                : "ИИ не заполнил квоту. Условие и решение созданы резервным локальным MathTemplateEngine. Проверены соответствие теме, LaTeX и структура решения; независимая математическая перепроверка выполняется только там, где для темы доступен поддерживаемый решатель или CAS. Это не копия записи из банка."
                         });
                         needed--; noNewStructureAttempts = 0;
                     }
