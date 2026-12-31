@@ -107,6 +107,54 @@ function setCurriculumTopics(rawTopics) {
     }));
 }
 
+async function testAiProviders() {
+    const panel = document.getElementById('ai-provider-test-panel');
+    const summary = document.getElementById('ai-provider-test-summary');
+    const results = document.getElementById('ai-provider-test-results');
+    const button = document.getElementById('btn-test-ai-providers');
+    if (!panel || !summary || !results || !button) return;
+
+    panel.style.display = 'block';
+    summary.textContent = 'Проверяем модели по очереди. Это может занять до минуты...';
+    results.innerHTML = '';
+    button.disabled = true;
+    button.textContent = '⏳ Проверка...';
+
+    try {
+        const report = await ApiService.testAiProviders();
+        if (report.Error) throw new Error(report.Error);
+        const counts = report.ProviderKeyCounts || {};
+        const countLine = Object.entries(counts)
+            .map(([provider, count]) => escapeHtml(provider) + ': ' + (Number(count) || 0) + '/5 сохранено')
+            .join(' · ');
+        const working = (report.VerifiedWorkingModels || []).length;
+        const total = Object.keys(report.TestReport || {}).length;
+        summary.innerHTML = '<div><b>Работающие модельные слоты:</b> ' + working + ' из ' + total + '</div>' +
+            '<div style="margin-top:5px;">' + (countLine || 'Количество сохранённых ключей не получено.') + '</div>';
+
+        const providerNames = {
+            openrouter: 'OpenRouter',
+            zai: 'Z.AI',
+            cloudflare: 'Cloudflare Workers AI'
+        };
+        results.innerHTML = Object.entries(report.TestReport || {}).map(([model, status]) => {
+            const parts = model.split('::');
+            const provider = providerNames[(parts[0] || '').toLowerCase()] || 'Неизвестный провайдер';
+            const modelName = parts.slice(1).join('::') || model;
+            const ok = String(status).includes('OK');
+            return '<div style="border:1px solid var(--border); border-radius:8px; padding:9px 11px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">' +
+                '<div><b>' + escapeHtml(provider) + '</b><div style="font-size:12px; color:var(--text-muted);">' + escapeHtml(modelName) + '</div></div>' +
+                '<div style="font-size:12px; font-weight:700; color:' + (ok ? '#15803d' : '#b91c1c') + ';">' + escapeHtml(status) + '</div></div>';
+        }).join('') || '<div>Сервер не вернул результатов проверки.</div>';
+    } catch (error) {
+        summary.textContent = 'Проверка не выполнена: ' + (error.message || error);
+        results.innerHTML = '';
+    } finally {
+        button.disabled = false;
+        button.textContent = '🧪 Проверить AI-провайдеры';
+    }
+}
+
 window.onload = async () => {
     if (!ApiService.getToken()) {
         showLoginDialog();
