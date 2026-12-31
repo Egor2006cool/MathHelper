@@ -57,14 +57,14 @@
 #geometry-lab button:hover{background:#f0f5ff;border-color:#b9ccef;transform:translateY(-1px)}
 #geometry-lab button.primary{background:#477de0;border-color:#477de0;color:#fff;box-shadow:0 4px 10px rgba(71,125,224,.18)}
 #geometry-lab button.active{background:#e8f1ff;border-color:#8bb4f5;color:#2d64bd}
-#geometry-lab .gl-layout{grid-template-columns:230px minmax(340px,1fr) 250px;gap:14px;padding:16px;min-height:calc(100vh - 68px)}
-#geometry-lab .gl-panel{background:#fff;border:1px solid #e5eaf2;border-radius:16px;padding:16px;box-shadow:0 5px 20px rgba(36,56,88,.045)}
+#geometry-lab .gl-layout{grid-template-columns:205px minmax(300px,1fr) 215px;gap:10px;padding:10px;min-height:calc(100vh - 62px)}
+#geometry-lab .gl-panel{background:#fff;border:1px solid #e8edf4;border-radius:12px;padding:11px;box-shadow:none}#geometry-lab .gl-panel h3{font-size:11px;color:#8090a5;margin:2px 0 9px}#geometry-lab .gl-field{font-size:12px;margin-bottom:9px}#geometry-lab .gl-divider{margin:9px 0}
 #geometry-lab .gl-panel h3{font-size:12px;text-transform:none;letter-spacing:0;color:#6b7d98;font-weight:750;margin:3px 0 13px}
 #geometry-lab .gl-field{font-size:13px;color:#536783;gap:7px;margin-bottom:14px}
 #geometry-lab select,#geometry-lab input[type=number],#geometry-lab input[type=text]{padding:10px 11px;border-radius:10px;border:1px solid #dce5f1;background:#f9fbfe;color:#263a58}
 #geometry-lab .gl-stage{background:#fff;border:1px solid #e5eaf2;border-radius:16px;box-shadow:0 5px 20px rgba(36,56,88,.045)}
 #geometry-lab .gl-stagebar{padding:12px 14px;border-bottom:1px solid #edf1f7}
-#geometry-lab .gl-canvas-wrap{min-height:500px;background:radial-gradient(ellipse at center,#fff 0%,#f8faff 72%,#f2f6fc 100%)}
+#geometry-lab .gl-canvas-wrap{min-height:430px;background:#fbfcff}#geometry-lab .gl-stage{min-height:500px;border-radius:12px;box-shadow:none}#geometry-lab canvas{min-height:430px}#geometry-lab .gl-hint{padding:8px 11px;font-size:11px}#geometry-lab .gl-help{padding:8px 9px;font-size:11px;line-height:1.45}
 #geometry-lab canvas{min-height:500px;cursor:grab}
 #geometry-lab canvas:active{cursor:grabbing}
 #geometry-lab .gl-hint{background:#fbfcff;color:#73839b;border-top:1px solid #edf1f7;padding:11px 15px;font-size:12px}
@@ -665,7 +665,7 @@
     <select id="gl-build-mode" onchange="glUpdateMode()"><option value="free">Свободное</option><option value="parametric">Параметрическое</option></select>
    </label>
    <label class="gl-field">Инструмент
-    <select id="gl-tool" onchange="glUpdateHint()"><option value="point">Поставить точку</option><option value="select">Выбор / вращение</option></select>
+    <select id="gl-tool" onchange="glUpdateHint()"><option value="surface">Выбрать грань / плоскость</option><option value="point">Точка на выбранной поверхности</option><option value="select">Выбрать точки / вращать</option></select>
    </label>
    <div class="gl-row">
     <button type="button" onclick="glUndo()">↶ Отменить</button>
@@ -720,7 +720,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const state={dimension:"3d",shape:"cube",render:"solid",mode:"free",tool:"point",params:{size:4,width:5,height:3,depth:4,sides:5},vertices:[],faces:[],edges:[],points:[],constructions:[],selected:[],preview:null,rotation:{x:-.48,y:.65},scale:.48,drag:null,history:[],camera:{x:0,y:0}};
+const state={dimension:"3d",shape:"cube",render:"solid",mode:"free",tool:"point",params:{size:4,width:5,height:3,depth:4,sides:5},vertices:[],faces:[],edges:[],points:[],constructions:[],selected:[],activeSurface:null,preview:null,rotation:{x:-.48,y:.65},scale:.48,drag:null,history:[],camera:{x:0,y:0}};
 const shapes3=[["cube","Куб"],["cuboid","Прямоугольный параллелепипед"],["prism","Призма"],["pyramid","Пирамида"]];
 const shapes2=[["triangle","Треугольник"],["equilateral","Равносторонний треугольник"],["rectangle","Прямоугольник"],["square","Квадрат"],["rhombus","Ромб"],["parallelogram","Параллелограмм"],["trapezoid","Трапеция"],["isosceles-trapezoid","Равнобедренная трапеция"],["right-trapezoid","Прямоугольная трапеция"],["circle","Окружность"]];
 const canvas=()=> $("gl-canvas"), ctx=()=>canvas().getContext("2d");
@@ -769,33 +769,55 @@ function renderParams(){const is3=state.dimension==="3d";$("gl-params").innerHTM
 window.glApplyParams=function(){["size","width","height","sides"].forEach(k=>{const el=$("gl-p-"+k);if(el){const n=Number(el.value);if(Number.isFinite(n)&&n>0)state.params[k]=n}});makeShape();say("Параметры фигуры обновлены. Существующие точки и построения сброшены.")};
 window.glChangeDimension=function(){state.dimension=$("gl-dimension").value;state.shape=state.dimension==="3d"?"cube":"triangle";state.scale=state.dimension==="3d"?.48:.82;makeShape();updateZoomLabel()};
 window.glUpdateMode=function(){state.mode=$("gl-build-mode").value;say(state.mode==="free"?"Свободное построение: размещайте точки и создавайте объекты вручную.":"Параметрический режим: задавайте размеры фигуры и перестраивайте её с сохранением геометрических ограничений.")};
-window.glUpdateHint=function(){state.tool=$("gl-tool").value;$("gl-hint").textContent=state.tool==="point"?"Нажмите на грань или область фигуры, чтобы разместить точку.":"Перетаскивайте сцену для вращения. Нажмите на точку, чтобы выбрать её."};
+window.glUpdateHint=function(){state.tool=$("gl-tool").value;const hints={surface:"Нажми на грань фигуры или на уже построенную плоскость — она подсветится и станет активной.",point:"Новые точки будут лежать точно на выбранной грани или плоскости. Сначала выбери поверхность.",select:"Нажимай на точки, чтобы выбрать их. Перетаскивай пустое место для вращения 3D."};$("gl-hint").textContent=hints[state.tool]||hints.surface;};
 window.glSetRender=function(m){state.render=m;$("gl-mode-solid").classList.toggle("active",m==="solid");$("gl-mode-wire").classList.toggle("active",m==="wire");glDraw()};
 function transform(p){let cy=Math.cos(state.rotation.y),sy=Math.sin(state.rotation.y),cx=Math.cos(state.rotation.x),sx=Math.sin(state.rotation.x);let x=p.x*cy-p.y*sy,y=p.x*sy+p.y*cy,z=p.z;return{x,y:y*cx-z*sx,z:y*sx+z*cx}}
 function inverse(p){let cx=Math.cos(state.rotation.x),sx=Math.sin(state.rotation.x),cy=Math.cos(state.rotation.y),sy=Math.sin(state.rotation.y);let y=p.y*cx+p.z*sx,z=-p.y*sx+p.z*cx;return{x:p.x*cy+ y*sy,y:-p.x*sy+y*cy,z}}
 function project(p){const t=transform(p),c=canvas(),r=c.getBoundingClientRect(),sc=Math.min(r.width,r.height)*.27*state.scale;return{x:r.width/2+t.x*sc,y:r.height/2-t.y*sc,z:t.z,world:t}}
-function draw2d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#0e192b";g.fillRect(0,0,w,h);const sc=Math.min(w,h)*.34*state.scale;const pts=state.vertices.map(p=>({x:w/2+p.x*sc,y:h/2-p.y*sc}));g.strokeStyle="#8ca7ca";g.lineWidth=2;g.fillStyle="rgba(61,117,185,.14)";g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.stroke();if($("gl-show-labels").checked)pts.forEach((p,i)=>{g.fillStyle="#dceaff";g.font="12px Segoe UI";g.fillText(String.fromCharCode(65+i),p.x+7,p.y-7)});state.constructions.forEach(c=>draw2Construction(g,c,sc,w,h));if(state.preview)draw2Construction(g,state.preview,sc,w,h);state.points.forEach(p=>{const q={x:w/2+p.x*sc,y:h/2-p.y*sc};g.fillStyle=state.selected.includes(p.id)?"#55d6a5":"#ffcf70";g.beginPath();g.arc(q.x,q.y,5,0,Math.PI*2);g.fill();if($("gl-show-labels").checked){g.fillStyle="#fff";g.fillText(p.name,q.x+7,q.y-7)}})}
+function draw2d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#fbfcff";g.fillRect(0,0,w,h);const sc=Math.min(w,h)*.34*state.scale;const pts=state.vertices.map(p=>({x:w/2+p.x*sc,y:h/2-p.y*sc}));g.strokeStyle="#9aa9bd";g.lineWidth=1.5;g.fillStyle="rgba(110,145,190,.035)";g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.stroke();if($("gl-show-labels").checked)pts.forEach((p,i)=>{g.fillStyle="#77869b";g.font="11px Segoe UI";g.fillText(String.fromCharCode(65+i),p.x+7,p.y-7)});state.constructions.forEach(c=>draw2Construction(g,c,sc,w,h));if(state.preview)draw2Construction(g,state.preview,sc,w,h);state.points.forEach(p=>{const q={x:w/2+p.x*sc,y:h/2-p.y*sc};g.fillStyle=state.selected.includes(p.id)?"#55d6a5":"#ffcf70";g.beginPath();g.arc(q.x,q.y,5,0,Math.PI*2);g.fill();if($("gl-show-labels").checked){g.fillStyle="#52647d";g.fillText(p.name,q.x+7,q.y-7)}})}
 function draw2Construction(g,c,sc,w,h){const ps=(c.pointIds||[]).map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length<2)return;g.strokeStyle=c.preview?"#f6c85f":"#55d6a5";g.lineWidth=2;g.setLineDash(c.preview?[6,5]:[]);g.beginPath();ps.forEach((p,i)=>{let x=w/2+p.x*sc,y=h/2-p.y*sc;i?g.lineTo(x,y):g.moveTo(x,y)});if(c.type==="line")g.lineTo(w/2+(ps[1].x+(ps[1].x-ps[0].x)*10)*sc,h/2-(ps[1].y+(ps[1].y-ps[0].y)*10)*sc);g.stroke();g.setLineDash([])}
 function planeOf(a,b,c){const u={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},w={x:c.x-a.x,y:c.y-a.y,z:c.z-a.z};const n={x:u.y*w.z-u.z*w.y,y:u.z*w.x-u.x*w.z,z:u.x*w.y-u.y*w.x};const len=Math.hypot(n.x,n.y,n.z);if(len<1e-7)return null;n.x/=len;n.y/=len;n.z/=len;return{n,d:-(n.x*a.x+n.y*a.y+n.z*a.z)}}
 function section(plane){const hits=[];const add=p=>{if(!hits.some(q=>Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)<1e-5))hits.push(p)};state.edges.forEach(e=>{const a=state.vertices[e[0]],b=state.vertices[e[1]],da=plane.n.x*a.x+plane.n.y*a.y+plane.n.z*a.z+plane.d,db=plane.n.x*b.x+plane.n.y*b.y+plane.n.z*b.z+plane.d;if(Math.abs(da)<1e-7)add({...a});if(da*db< -1e-10){const t=da/(da-db);add({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})}});if(hits.length<3)return hits;const center=hits.reduce((s,p)=>({x:s.x+p.x/hits.length,y:s.y+p.y/hits.length,z:s.z+p.z/hits.length}),{x:0,y:0,z:0});let u={x:hits[0].x-center.x,y:hits[0].y-center.y,z:hits[0].z-center.z},ul=Math.hypot(u.x,u.y,u.z);u={x:u.x/ul,y:u.y/ul,z:u.z/ul};const vv={x:plane.n.y*u.z-plane.n.z*u.y,y:plane.n.z*u.x-plane.n.x*u.z,z:plane.n.x*u.y-plane.n.y*u.x};hits.sort((a,b)=>Math.atan2((a.y-center.y)*vv.y+(a.z-center.z)*vv.z+(a.x-center.x)*vv.x,(a.x-center.x)*u.x+(a.y-center.y)*u.y+(a.z-center.z)*u.z)-Math.atan2((b.y-center.y)*vv.y+(b.z-center.z)*vv.z+(b.x-center.x)*vv.x,(b.x-center.x)*u.x+(b.y-center.y)*u.y+(b.z-center.z)*u.z));return hits}
-function draw3d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#0e192b";g.fillRect(0,0,w,h);const projected=state.vertices.map(project);const faceDepth=state.faces.map((f,i)=>({f,i,z:f.reduce((s,j)=>s+projected[j].z/f.length,0)})).sort((a,b)=>a.z-b.z);
- faceDepth.forEach(({f})=>{g.beginPath();f.forEach((j,i)=>{const p=projected[j];i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();if(state.render==="solid"){g.fillStyle="rgba(67,126,194,.24)";g.fill()}if($("gl-show-edges").checked){g.strokeStyle="#9bb6d9";g.lineWidth=1.6;g.stroke()}});
+function draw3d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#fbfcff";g.fillRect(0,0,w,h);const projected=state.vertices.map(project);const faceDepth=state.faces.map((f,i)=>({f,i,z:f.reduce((s,j)=>s+projected[j].z/f.length,0)})).sort((a,b)=>a.z-b.z);
+ faceDepth.forEach(({f})=>{g.beginPath();f.forEach((j,i)=>{const p=projected[j];i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();if(state.render==="solid"){g.fillStyle="rgba(120,151,190,.055)";g.fill()}if($("gl-show-edges").checked){g.strokeStyle="#8798af";g.lineWidth=1.35;g.stroke()}});
  if(state.render==="wire"&&$("gl-show-hidden").checked){g.setLineDash([5,5]);g.strokeStyle="rgba(150,175,210,.38)";state.edges.forEach(e=>{g.beginPath();g.moveTo(projected[e[0]].x,projected[e[0]].y);g.lineTo(projected[e[1]].x,projected[e[1]].y);g.stroke()});g.setLineDash([])}
- const drawPoly=(poly,color,alpha)=>{if(!poly||poly.length<3)return;g.beginPath();poly.forEach((p,i)=>{const q=project(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.fillStyle=color;g.globalAlpha=alpha;g.fill();g.globalAlpha=1;g.strokeStyle=color;g.lineWidth=2;g.stroke()};
- state.constructions.forEach(c=>{if(c.type==="plane"&&c.polygon)drawPoly(c.polygon,"#55d6a5",.24)});
+ if(state.activeSurface&&state.activeSurface.type==="face"){const f=state.faces[state.activeSurface.index];if(f){g.beginPath();f.forEach((j,i)=>{const p=projected[j];i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();g.fillStyle="rgba(77,139,232,.20)";g.fill();g.strokeStyle="#4f8de6";g.lineWidth=2.4;g.stroke()}}\n const drawPoly=(poly,color,alpha)=>{if(!poly||poly.length<3)return;g.beginPath();poly.forEach((p,i)=>{const q=project(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.fillStyle=color;g.globalAlpha=alpha;g.fill();g.globalAlpha=1;g.strokeStyle=color;g.lineWidth=2;g.stroke()};
+ state.constructions.forEach((c,i)=>{if(c.type==="plane"&&c.polygon)drawPoly(c.polygon,state.activeSurface&&state.activeSurface.type==="plane"&&state.activeSurface.index===i?"#4f8de6":"#62b99b",state.activeSurface&&state.activeSurface.type==="plane"&&state.activeSurface.index===i?.30:.12)});
  if(state.preview&&state.preview.polygon)drawPoly(state.preview.polygon,"#f6c85f",.32);
  state.points.forEach(p=>{const q=project(p);g.fillStyle=state.selected.includes(p.id)?"#55d6a5":"#ffcf70";g.beginPath();g.arc(q.x,q.y,5,0,Math.PI*2);g.fill();if($("gl-show-labels").checked){g.fillStyle="#fff";g.font="12px Segoe UI";g.fillText(p.name,q.x+7,q.y-7)}});
  if($("gl-show-labels").checked)projected.forEach((p,i)=>{g.fillStyle="#b6c8e2";g.font="11px Segoe UI";g.fillText(String.fromCharCode(65+i),p.x+5,p.y-6)});
 }
 window.glDraw=function(){const c=canvas();if(!c||!c.getBoundingClientRect().width)return;const d=window.devicePixelRatio||1,w=c.width/d,h=c.height/d;const g=ctx();state.dimension==="2d"?draw2d(g,w,h):draw3d(g,w,h)};
-function rayFace(x,y,face){const r=canvas().getBoundingClientRect(),sc=Math.min(r.width,r.height)*.27*state.scale,cam={x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0},origin=inverse(cam),dir=inverse({x:0,y:0,z:1}),a=state.vertices[face[0]],b=state.vertices[face[1]],c=state.vertices[face[2]],pl=planeOf(a,b,c);if(!pl)return null;const den=pl.n.x*dir.x+pl.n.y*dir.y+pl.n.z*dir.z;if(Math.abs(den)<1e-8)return null;const t=-(pl.n.x*origin.x+pl.n.y*origin.y+pl.n.z*origin.z+pl.d)/den;if(t<0)return null;return{x:origin.x+dir.x*t,y:origin.y+dir.y*t,z:origin.z+dir.z*t}}
+function rayPlane(x,y,pl){const r=canvas().getBoundingClientRect(),sc=Math.min(r.width,r.height)*.27*state.scale,origin=inverse({x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0}),dir=inverse({x:0,y:0,z:1}),den=pl.n.x*dir.x+pl.n.y*dir.y+pl.n.z*dir.z;if(Math.abs(den)<1e-8)return null;const t=-(pl.n.x*origin.x+pl.n.y*origin.y+pl.n.z*origin.z+pl.d)/den;if(t<0)return null;return{point:{x:origin.x+dir.x*t,y:origin.y+dir.y*t,z:origin.z+dir.z*t},t}}\nfunction facePlane(face){return planeOf(state.vertices[face[0]],state.vertices[face[1]],state.vertices[face[2]])}\nfunction pickFace(x,y){const hits=[];state.faces.forEach((face,index)=>{if(!pointInFace(x,y,face))return;const pl=facePlane(face),hit=pl&&rayPlane(x,y,pl);if(hit&&inside3(face.map(i=>state.vertices[i]),hit.point))hits.push({index,t:hit.t})});hits.sort((a,b)=>a.t-b.t);return hits.length?hits[0].index:-1}\nfunction inside3(poly,p){const a=poly[0],u={x:poly[1].x-a.x,y:poly[1].y-a.y,z:poly[1].z-a.z},v0={x:poly[poly.length-1].x-a.x,y:poly[poly.length-1].y-a.y,z:poly[poly.length-1].z-a.z},n={x:u.y*v0.z-u.z*v0.y,y:u.z*v0.x-u.x*v0.z,z:u.x*v0.y-u.y*v0.x},axis=Math.abs(n.x)>Math.abs(n.y)?(Math.abs(n.x)>Math.abs(n.z)?0:2):(Math.abs(n.y)>Math.abs(n.z)?1:2),q=poly.map(p=>axis===0?{x:p.y,y:p.z}:axis===1?{x:p.x,y:p.z}:{x:p.x,y:p.y}),r=axis===0?{x:p.y,y:p.z}:axis===1?{x:p.x,y:p.z}:{x:p.x,y:p.y};return inside(q,r)}\nfunction activePlane(){if(!state.activeSurface)return null;if(state.activeSurface.type==="face"){const f=state.faces[state.activeSurface.index];return f?facePlane(f):null}const c=state.constructions[state.activeSurface.index];return c&&c.type==="plane"?c.equation:null}
 function inside(poly,p){let sign=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],cross=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(cross)>1e-6){if(sign&&Math.sign(cross)!==sign)return false;sign=Math.sign(cross)}}return true}
 function pointInFace(x,y,f){const p=f.map(i=>project(state.vertices[i]));return inside(p,{x,y})}
 function addPoint(p){remember();const id="p-"+Date.now()+"-"+Math.floor(Math.random()*10000),name=String.fromCharCode(65+state.points.length);state.points.push({id,name,x:p.x,y:p.y,z:p.z||0});state.selected=[id];state.preview=null;renderLists();glDraw();say("Точка "+name+" добавлена.");}
 function hitPoint(x,y){for(let i=state.points.length-1;i>=0;i--){const p=project(state.points[i]);if(Math.hypot(p.x-x,p.y-y)<12)return state.points[i]}return null}
-function pointerDown(e){const r=canvas().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(state.dimension==="3d"&&state.tool==="select"){state.drag={x:e.clientX,y:e.clientY,rot:{...state.rotation}};return}const hp=hitPoint(x,y);if(hp&&state.tool==="select"){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);renderLists();glDraw();return}if(state.tool!=="point")return;
- if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34;addPoint({x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0});return}
- let candidates=state.faces.map((f,i)=>({f,i,z:f.reduce((s,j)=>s+project(state.vertices[j]).z/f.length,0)})).filter(o=>pointInFace(x,y,o.f)).sort((a,b)=>b.z-a.z);if(!candidates.length){say("Нажмите непосредственно на грань фигуры.");return}const p=rayFace(x,y,candidates[0].f);if(p)addPoint(p);else say("Не удалось определить точку на выбранной грани. Попробуйте другую область.");
+function pointerDown(e){
+ const r=canvas().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(state.dimension==="3d"&&state.tool==="select"){
+  const hp=hitPoint(x,y);
+  if(hp){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);renderLists();glDraw();return}
+  state.drag={x:e.clientX,y:e.clientY,rot:{...state.rotation}};return;
+ }
+ if(state.tool==="surface"){
+  if(state.dimension==="2d"){state.activeSurface={type:"face",index:0};say("Плоскость выбрана. Теперь ставь точки на ней.");glDraw();return}
+  const fi=pickFace(x,y);
+  if(fi>=0){state.activeSurface={type:"face",index:fi};say("Грань "+(fi+1)+" выбрана. Теперь точки будут ставиться только на неё.");glDraw();return}
+  for(let i=state.constructions.length-1;i>=0;i--){const c=state.constructions[i];if(c.type==="plane"&&c.polygon&&c.polygon.length>=3&&inside(c.polygon.map(project),{x,y})){state.activeSurface={type:"plane",index:i};say("Построенная плоскость выбрана. Теперь точки будут лежать на ней.");glDraw();return}}
+  say("Нажми непосредственно на грань или построенную плоскость.");return;
+ }
+ if(state.tool==="point"){
+  if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34*state.scale;addPoint({x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0});return}
+  const pl=activePlane();
+  if(!pl){say("Сначала выбери грань или построенную плоскость инструментом «Выбрать грань / плоскость».");return}
+  const hit=rayPlane(x,y,pl);
+  if(!hit){say("Эта поверхность видна под слишком острым углом. Немного поверни фигуру.");return}
+  if(state.activeSurface.type==="face"){const f=state.faces[state.activeSurface.index];if(!f||!inside3(f.map(i=>state.vertices[i]),hit.point)){say("Точка вне выбранной грани. Выбери точку внутри подсвеченной области.");return}}
+  else{const c=state.constructions[state.activeSurface.index];if(c&&c.polygon&&c.polygon.length>=3&&!inside(c.polygon.map(project),{x,y})){say("Точка вне построенной плоскости. Нажми внутри подсвеченного сечения.");return}}
+  addPoint(hit.point);return;
+ }
+ if(state.tool==="select"){const hp=hitPoint(x,y);if(hp){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);renderLists();glDraw()}}
 }
 function pointerMove(e){if(!state.drag)return;const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;state.rotation.y=state.drag.rot.y+dx*.008;state.rotation.x=Math.max(-1.45,Math.min(1.45,state.drag.rot.x+dy*.008));glDraw()}
 function pointerUp(){state.drag=null}
