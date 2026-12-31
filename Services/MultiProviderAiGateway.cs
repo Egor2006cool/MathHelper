@@ -323,7 +323,7 @@ namespace TutorAiSystem.Services
             {
                 AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
             };
-            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
         }
 
         private sealed class ProviderCredential
