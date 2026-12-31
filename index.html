@@ -777,7 +777,7 @@ function make2d(){
  else if(state.shape==="parallelogram"){p=[v(-w/2,-h/2),v(w/2,-h/2),v(w/2+w*.25,h/2),v(-w/2+w*.25,h/2)]}
  else if(state.shape.includes("trapezoid")){const shift=state.shape==="right-trapezoid"?-w/2:state.shape==="isosceles-trapezoid"?0:-w*.18,top=w*.55;p=[v(-w/2,-h/2),v(w/2,-h/2),v(shift+top/2,h/2),v(shift-top/2,h/2)]}
  else {for(let i=0;i<n;i++){let a=2*Math.PI*i/n;p.push(v(Math.cos(a)*s/2,Math.sin(a)*s/2))}}
- state.vertices=p;state.faces=[p.map((_,i)=>i)];state.edges=p.map((_,i)=>[i,(i+1)%p.length]);state.points=[];state.constructions=[];state.selected=[];state.activeSurface=null;state.preview=null;state.history=[];renderLists();glDraw();
+ state.vertices=p;state.faces=[p.map((_,i)=>i)];state.edges=p.map((_,i)=>[i,(i+1)%p.length]);state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.preview=null;state.history=[];renderLists();glDraw();
 }
 function glCreateShape(){state.dimension=$("gl-dimension").value;state.shape=$("gl-shape").value;state.mode=$("gl-build-mode").value;state.tool=$("gl-tool").value;makeShape()}
 function makeShape(){const list=state.dimension==="3d"?shapes3:shapes2;if(!list.some(x=>x[0]===state.shape))state.shape=list[0][0];$("gl-shape").innerHTML=list.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");$("gl-shape").value=state.shape;renderParams();state.dimension==="3d"?make3d():make2d();$("gl-scene-label").textContent=$("gl-shape").selectedOptions[0].text+" · "+state.dimension.toUpperCase();$("gl-mode-solid").style.display=state.dimension==="3d"?"":"none";$("gl-mode-wire").style.display=state.dimension==="3d"?"":"none"}
