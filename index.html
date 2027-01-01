@@ -779,6 +779,7 @@ function makeBasePolygon(){
 }
 function makeBasePolygonFallback(n,size){const r=size/2;return Array.from({length:n},(_,i)=>v(r*Math.cos(2*Math.PI*i/n),r*Math.sin(2*Math.PI*i/n),0))}
 function make3d(){
+ visibleAngleKeys.clear();activeAngleKey=null;
  const s=Number(state.params.size)||4,h=Number(state.params.height)||3,d=Number(state.params.depth)||4,n=Math.max(8,Math.min(32,Number(state.params.sides)||16));
  let verts=[],faces=[];
  if(state.shape==="cube"||state.shape==="cuboid"){
@@ -803,6 +804,7 @@ function make3d(){
  state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.selectedVertices=[];state.edgeExtensions={};state.angles=[];state.sketches=[];state.activeElement=null;state.activeSurface=null;state.pointMode=false;state.pointTarget=null;state.tool="inspect";state.preview=null;state.history=[];const pb=$("gl-point-mode");if(pb){pb.classList.remove("active");pb.textContent="＋ Добавить точки"}renderLists();glDraw();
 }
 function make2d(){
+ visibleAngleKeys.clear();activeAngleKey=null;
  const s=Number(state.params.size)||4,w=Number(state.params.width)||5,h=Number(state.params.height)||3,n=Math.max(3,Math.min(12,Number(state.params.sides)||5));let p=[];
  if(state.shape==="circle"){for(let i=0;i<64;i++){let a=i*2*Math.PI/64;p.push(v(Math.cos(a)*s/2,Math.sin(a)*s/2))}}
  else if(state.shape==="triangle"||state.shape==="equilateral"){p=[v(0,h/2),v(-w/2,-h/2),v(w/2,-h/2)];if(state.shape==="equilateral"){const r=s/Math.sqrt(3);p=[v(0,r),v(-r*Math.sqrt(3)/2,-r/2),v(r*Math.sqrt(3)/2,-r/2)]}}
