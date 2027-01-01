@@ -910,15 +910,18 @@ function drawAllAngles(g,is2d,w,h){getAllAngles().forEach(a=>{const q=a.points.m
 window.glSelectAngle=function(key){activeAngleKey=activeAngleKey===key?null:key;renderLists();glDraw()};
 function togglePointSelection(ref){if(ref.kind==="point"){const id=ref.id;state.selected=state.selected.includes(id)?state.selected.filter(x=>x!==id):state.selected.concat(id)}else if(ref.kind==="vertex"){const i=ref.index;state.selectedVertices=state.selectedVertices.includes(i)?state.selectedVertices.filter(x=>x!==i):state.selectedVertices.concat(i)}}
 function createDraggedSegment(d,screenX,screenY){
- const r=canvas().getBoundingClientRect();let end=null;const hp=hitPoint(screenX,screenY),hv=hitVertex(screenX,screenY);
+ const r=canvas().getBoundingClientRect();let end=null,newPoint=null;const hp=hitPoint(screenX,screenY),hv=hitVertex(screenX,screenY);
  if(hp&&!(d.startRef.kind==="point"&&hp.id===d.startRef.id))end={x:hp.x,y:hp.y,z:hp.z||0,ref:{kind:"point",id:hp.id}};
  else if(hv>=0&&!(d.startRef.kind==="vertex"&&hv===d.startRef.index)){const p=state.vertices[hv];end={x:p.x,y:p.y,z:p.z||0,ref:{kind:"vertex",index:hv}}}
- if(!end){if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34*state.scale;end={x:(screenX-r.width/2)/sc,y:-(screenY-r.height/2)/sc,z:0}}else{const n=inverse({x:0,y:0,z:1}),pl={n,d:-(n.x*d.start.x+n.y*d.start.y+n.z*d.start.z)},hit=rayPlane(screenX,screenY,pl);if(!hit){say("Не удалось определить точку окончания отрезка.");return}end=hit.point}
+ if(!end){
+  if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34*state.scale;end={x:(screenX-r.width/2)/sc,y:-(screenY-r.height/2)/sc,z:0}}
+  else{const n=inverse({x:0,y:0,z:1}),pl={n,d:-(n.x*d.start.x+n.y*d.start.y+n.z*d.start.z)},hit=rayPlane(screenX,screenY,pl);if(!hit){say("Не удалось определить точку окончания отрезка.");return}end=hit.point}
   if(Math.hypot(end.x-d.start.x,end.y-d.start.y,end.z-d.start.z)<1e-7){say("Нельзя построить отрезок нулевой длины.");return}
-  const id="p-drag-"+Date.now(),name=nextPointName();state.points.push({id,name,x:end.x,y:end.y,z:end.z});end.ref={kind:"point",id};
+  const id="p-drag-"+Date.now(),name=nextPointName();newPoint={id,name,x:end.x,y:end.y,z:end.z};end.ref={kind:"point",id};
  }
  if(Math.hypot(end.x-d.start.x,end.y-d.start.y,end.z-d.start.z)<1e-7){say("Нельзя построить отрезок нулевой длины.");return}
- remember();const refs=[d.startRef,end.ref],c={type:"segment",start:{x:d.start.x,y:d.start.y,z:d.start.z||0},end:{x:end.x,y:end.y,z:end.z||0},endpointRefs:refs,pointIds:refs.filter(x=>x.kind==="point").map(x=>x.id),vertexIds:refs.filter(x=>x.kind==="vertex").map(x=>x.index)};
+ remember();if(newPoint)state.points.push(newPoint);
+ const refs=[d.startRef,end.ref],c={type:"segment",start:{x:d.start.x,y:d.start.y,z:d.start.z||0},end:{x:end.x,y:end.y,z:end.z||0},endpointRefs:refs,pointIds:refs.filter(x=>x.kind==="point").map(x=>x.id),vertexIds:refs.filter(x=>x.kind==="vertex").map(x=>x.index)};
  state.constructions.push(c);state.selected=[];state.selectedVertices=[];state.selectedEdges=[];state.activeElement={type:"construction",index:state.constructions.length-1};renderLists();glDraw();say("Отрезок "+constructionName(c,state.constructions.length-1)+" построен. Длина: "+constructionLength(c).toFixed(3)+".");
 }
 function pointerDown(e){
