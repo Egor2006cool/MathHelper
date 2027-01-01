@@ -703,7 +703,7 @@
    <div class="gl-divider"></div><div class="gl-object-actions"><button type="button" onclick="glConnectPoints()">Соединить точки</button><button type="button" onclick="glMakePlane()">Провести плоскость</button><button type="button" onclick="glExtendToIntersection()">Продлить до пересечения</button><button type="button" onclick="glClearSelection()">Снять выбор</button></div><div class="gl-muted">Для пересечения выбери два ребра или отрезка прямо на сцене.</div>
    <div class="gl-divider"></div><h3>Вспомогательные построения</h3>
    <label class="gl-field">Высота треугольника<input id="gl-aux-height" type="number" min="0.2" max="100" step="0.1" value="2"></label>
-   <div class="gl-object-actions"><button type="button" onclick="glAuxTriangle()">Треугольник на стороне</button><button type="button" onclick="glAuxMidpoint()">Середина отрезка</button><button type="button" onclick="glAuxPerpendicular()">Перпендикуляр</button><button type="button" onclick="glAuxParallel()">Параллель</button><button type="button" onclick="glAuxMedian()">Медиана</button><button type="button" onclick="glAuxBisector()">Биссектриса</button><button type="button" onclick="glToggleSketch()">Набросок 2D</button></div>
+   <div class="gl-object-actions"><button type="button" onclick="glAuxTriangle()">Треугольник на стороне</button><button type="button" onclick="glAuxMidpoint()">Середина отрезка</button><button type="button" onclick="glAuxPerpendicular()">Перпендикуляр</button><button type="button" onclick="glAuxParallel()">Параллель</button><button type="button" onclick="glAuxMedian()">Медиана</button><button type="button" onclick="glAuxBisector()">Биссектриса</button><button type="button" onclick="glCircleRadius()">Радиус</button><button type="button" onclick="glCircleChord()">Хорда</button><button type="button" onclick="glCircleTangents()">Касательные</button><button type="button" onclick="glToggleSketch()">Набросок 2D</button></div>
    <div class="gl-muted">Перпендикуляр: выбери отрезок и точку — основание H вычислится автоматически. Углы рассчитываются автоматически по соединённым сторонам и отображаются справа.</div>
    <div class="gl-divider"></div>
    <details class="gl-advanced"><summary>Дополнительные настройки</summary>
@@ -927,6 +927,27 @@ window.glAuxBisector=function(){
  const sum=ab+bc,D={x:(bc*A.x+ab*C.x)/sum,y:(bc*A.y+ab*C.y)/sum,z:((bc*(A.z||0)+ab*(C.z||0))/sum)};remember();let dp=state.points.find(x=>Math.hypot(x.x-D.x,x.y-D.y,x.z-D.z)<1e-7);if(!dp){dp={id:"p-bis-"+Date.now(),name:nextPointName(),...D};state.points.push(dp)}addAuxSegment(B,D,[B.ref,{kind:"point",id:dp.id}]);state.selected=[dp.id];state.selectedVertices=[];renderLists();glDraw();say("Биссектриса построена. Точка деления удовлетворяет AD:DC = AB:BC.");
 };
 
+function circlePoint(p){return state.dimension==="2d"&&state.shape==="circle"&&Math.abs(Math.hypot(p.x,p.y)-Number(state.params.size)/2)<.18}
+function newGeometryPoint(p,prefix){const id="p-"+prefix+"-"+Date.now()+"-"+Math.floor(Math.random()*10000),q={id,name:nextPointName(),x:p.x,y:p.y,z:p.z||0};state.points.push(q);return q}
+window.glCircleRadius=function(){
+ if(state.dimension!=="2d"||state.shape!=="circle"){say("Выбери окружность в режиме 2D.");return}
+ const p=selectedGeoPoints();if(p.length!==1){say("Выбери одну точку на окружности.");return}
+ const r=Number(state.params.size)/2;if(Math.abs(Math.hypot(p[0].x,p[0].y)-r)>.18){say("Выбранная точка должна лежать на окружности.");return}
+ remember();let o=state.points.find(q=>Math.hypot(q.x,q.y)<1e-8);if(!o)o=newGeometryPoint({x:0,y:0},"center");addAuxSegment({x:0,y:0,z:0},{x:p[0].x,y:p[0].y,z:0},[{kind:"point",id:o.id},p[0].ref]);renderLists();glDraw();say("Радиус построен: O"+constructionPointName(p[0].ref)+".");
+};
+window.glCircleChord=function(){
+ if(state.dimension!=="2d"||state.shape!=="circle"){say("Выбери окружность в режиме 2D.");return}
+ const p=selectedGeoPoints();if(p.length!==2||!p.every(x=>circlePoint(x))){say("Выбери две точки на окружности.");return}
+ remember();addAuxSegment(p[0],p[1],[p[0].ref,p[1].ref]);renderLists();glDraw();say("Хорда построена.");
+};
+window.glCircleTangents=function(){
+ if(state.dimension!=="2d"||state.shape!=="circle"){say("Выбери окружность в режиме 2D.");return}
+ const p=selectedGeoPoints();if(p.length!==1){say("Выбери одну точку вне окружности.");return}
+ const P=p[0],r=Number(state.params.size)/2,d2=P.x*P.x+P.y*P.y;if(d2<=r*r+1e-8){say("Точка должна находиться строго вне окружности.");return}
+ const k=r*r/d2,m=r*Math.sqrt(d2-r*r)/d2,base={x:k*P.x,y:k*P.y},perp={x:-P.y,y:P.x};
+ const T1={x:base.x+m*perp.x,y:base.y+m*perp.y,z:0},T2={x:base.x-m*perp.x,y:base.y-m*perp.y,z:0};
+ remember();const a=newGeometryPoint(T1,"tangent"),b=newGeometryPoint(T2,"tangent");addAuxSegment(P,T1,[P.ref,{kind:"point",id:a.id}]);addAuxSegment(P,T2,[P.ref,{kind:"point",id:b.id}]);state.selected=[a.id,b.id];state.selectedVertices=[];renderLists();glDraw();say("Построены две касательные. Радиусы к точкам касания перпендикулярны касательным.");
+};
 window.glToggleSketch=function(){if(state.dimension!=="2d"){say("Набросок доступен только в 2D.");return}state.sketchMode=!state.sketchMode;say(state.sketchMode?"Режим наброска включён. Рисуй мышью.":"Режим наброска выключен.")};
 let activeAngleKey=null;const visibleAngleKeys=new Set();
 function geoRefKey(ref){return ref&&ref.kind==="vertex"?"v:"+ref.index:ref&&ref.kind==="point"?"p:"+ref.id:""}
