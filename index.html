@@ -862,7 +862,37 @@ window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];stat
 window.glConnectPoints=function(){const ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length!==2){say("Для отрезка выбери ровно две точки.");return}remember();state.constructions.push({type:"segment",pointIds:ps.map(p=>p.id),start:{x:ps[0].x,y:ps[0].y,z:ps[0].z},end:{x:ps[1].x,y:ps[1].y,z:ps[1].z}});renderLists();glDraw();say("Точки соединены отрезком.")};
 window.glMakePlane=function(){if(state.dimension!=="3d"||state.selected.length!==3){say("Для плоскости в 3D выбери ровно три точки.");return}const c=makeConstruction();if(c.error){say(c.error);return}if(c.polygon.length<3){say("Плоскость определена, но не пересекает тело многоугольником.");return}remember();state.constructions.push(c);state.preview=null;renderLists();glDraw();say("Плоскость построена по трём точкам.")};
 function cross3(a,b){return{x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}}
-window.glExtendToIntersection=function(){if(state.selectedEdges.length!==2){say("Выбери ровно два ребра или отрезка на сцене.");return}const endpoints=token=>{if(token[0]==="e"){const e=state.edges[Number(token.slice(1))];return e?[state.vertices[e[0]],state.vertices[e[1]]]:null}const c=state.constructions[Number(token.slice(1))];return c&&c.type==="segment"&&c.start&&c.end?[c.start,c.end]:null};const p1=endpoints(state.selectedEdges[0]),p2=endpoints(state.selectedEdges[1]);if(!p1||!p2){say("Один из выбранных объектов больше недоступен.");return}const a=p1[0],b=p1[1],c=p2[0],d=p2[1],u={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},v={x:d.x-c.x,y:d.y-c.y,z:d.z-c.z},w={x:a.x-c.x,y:a.y-c.y,z:a.z-c.z},dot=(p,q)=>p.x*q.x+p.y*q.y+p.z*q.z,aa=dot(u,u),bb=dot(u,v),cc=dot(v,v),dd=dot(u,w),ee=dot(v,w),den=aa*cc-bb*bb;if(den<1e-10){say("Выбранные прямые параллельны или совпадают — единственной точки пересечения нет.");return}const t=(bb*ee-cc*dd)/den,ss=(aa*ee-bb*dd)/den,q1={x:a.x+t*u.x,y:a.y+t*u.y,z:a.z+t*u.z},q2={x:c.x+ss*v.x,y:c.y+ss*v.y,z:c.z+ss*v.z},gap=Math.hypot(q1.x-q2.x,q1.y-q2.y,q1.z-q2.z),scale=Math.max(1,Math.sqrt(aa),Math.sqrt(cc));if(gap>1e-6*scale){say("Эти рёбра скрещиваются в пространстве: общей точки у их прямых нет.");return}const hit={x:(q1.x+q2.x)/2,y:(q1.y+q2.y)/2,z:(q1.z+q2.z)/2},inside=(x)=>x>=-1e-8&&x<=1+1e-8;if(inside(t)&&inside(ss)){say("Выбранные отрезки уже пересекаются. Продление не требуется.");return}remember();[[p1,t],[p2,ss]].forEach(([pair,param],i)=>{if(inside(param))return;const from=param<0?pair[0]:pair[1];state.constructions.push({type:"segment",pointIds:[],start:{...from},end:{...hit},extension:true})});state.selectedEdges=[];state.activeElement={type:"intersection",point:hit};renderLists();glDraw();say("Построены только недостающие участки до общей точки пересечения. За точку линии не продолжаются.")};
+window.glExtendToIntersection=function(){
+ if(state.selectedEdges.length!==2){say("Выбери ровно два ребра или отрезка на сцене.");return}
+ const endpoints=token=>{if(token[0]==="e"){const e=state.edges[Number(token.slice(1))];return e?{pair:[state.vertices[e[0]],state.vertices[e[1]],],kind:"edge",index:Number(token.slice(1))}:null}const c=state.constructions[Number(token.slice(1))];return c&&c.type==="segment"&&c.start&&c.end?{pair:[c.start,c.end],kind:"construction",index:Number(token.slice(1)),item:c}:null};
+ const first=endpoints(state.selectedEdges[0]),second=endpoints(state.selectedEdges[1]);if(!first||!second){say("Один из выбранных объектов больше недоступен.");return}
+ const p1=first.pair,p2=second.pair,a=p1[0],b=p1[1],c=p2[0],d=p2[1],u={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},v={x:d.x-c.x,y:d.y-c.y,z:d.z-c.z},w={x:a.x-c.x,y:a.y-c.y,z:a.z-c.z},dot=(p,q)=>p.x*q.x+p.y*q.y+p.z*q.z,aa=dot(u,u),bb=dot(u,v),cc=dot(v,v),dd=dot(u,w),ee=dot(v,w),den=aa*cc-bb*bb;
+ if(den<1e-10){say("Выбранные прямые параллельны или совпадают — единственной точки пересечения нет.");return}
+ const t=(bb*ee-cc*dd)/den,ss=(aa*ee-bb*dd)/den,q1={x:a.x+t*u.x,y:a.y+t*u.y,z:a.z+t*u.z},q2={x:c.x+ss*v.x,y:c.y+ss*v.y,z:c.z+ss*v.z},gap=Math.hypot(q1.x-q2.x,q1.y-q2.y,q1.z-q2.z),scale=Math.max(1,Math.sqrt(aa),Math.sqrt(cc));
+ if(gap>1e-6*scale){say("Эти рёбра скрещиваются в пространстве: общей точки у их прямых нет.");return}
+ const hit={x:(q1.x+q2.x)/2,y:(q1.y+q2.y)/2,z:(q1.z+q2.z)/2},inside=x=>x>=-1e-8&&x<=1+1e-8;
+ if(inside(t)&&inside(ss)){say("Выбранные отрезки уже пересекаются. Продление не требуется.");return}
+ remember();
+ const nextPointNumber=()=>state.points.reduce((m,p)=>Math.max(m,Number((p.name||"").match(/^P(\\d+)$/)?.[1]||0)),0)+1;
+ const id="p-intersection-"+Date.now(),point={id,name:"P"+nextPointNumber(),x:hit.x,y:hit.y,z:hit.z};
+ state.points.push(point);
+ [[first,t],[second,ss]].forEach(([entry,param])=>{
+  if(inside(param))return;
+  const replaceStart=param<0,from=replaceStart?entry.pair[0]:entry.pair[1];
+  if(entry.kind==="construction"){
+   const item=entry.item;
+   if(replaceStart)item.start={...hit};else item.end={...hit};
+   const ids=Array.isArray(item.pointIds)?item.pointIds.slice():[];
+   if(ids.length>=2)ids[replaceStart?0:1]=point.id;else item.pointIds=[point.id];
+   item.pointIds=ids.length>=2?ids:item.pointIds;
+   item.extension=true;
+  }else{
+   state.constructions.push({type:"segment",pointIds:[],start:{...from},end:{...hit},extension:true});
+  }
+ });
+ state.selectedEdges=[];state.activeElement={type:"intersection",point:hit,pointId:id};renderLists();glDraw();
+ say("Точка пересечения "+point.name+" создана. Продлённый отрезок обновлён до неё; исходная точка сохранена, отдельный дублирующий отрезок не создаётся.");
+};
 window.glTogglePoint=function(id){state.selected=state.selected.includes(id)?state.selected.filter(x=>x!==id):state.selected.concat(id);renderLists();glDraw()};
 window.glDeletePoint=function(id){remember();state.points=state.points.filter(p=>p.id!==id);state.selected=state.selected.filter(x=>x!==id);state.constructions=state.constructions.filter(c=>!c.pointIds.includes(id));state.preview=null;renderLists();glDraw()};
 window.glDeleteConstruction=function(i){remember();state.constructions.splice(i,1);glDraw();renderLists()};
