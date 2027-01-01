@@ -881,7 +881,7 @@ window.glAuxMidpoint=function(){
 function auxLine(kind){
  const q=selectedSegment(),p=selectedGeoPoints();if(!q||p.length!==1){say("Выбери один отрезок и одну точку. Точка может быть вершиной фигуры или добавленной точкой.");return}
  const d={x:q.b.x-q.a.x,y:q.b.y-q.a.y,z:(q.b.z||0)-(q.a.z||0)},len2=d.x*d.x+d.y*d.y+d.z*d.z;if(len2<1e-12){say("Выбранный отрезок имеет нулевую длину.");return}
- const t=Math.max(0,Math.min(1,((p[0].x-q.a.x)*d.x+(p[0].y-q.a.y)*d.y+(p[0].z-q.a.z)*d.z)/len2)),foot={x:q.a.x+t*d.x,y:q.a.y+t*d.y,z:(q.a.z||0)+t*d.z};
+ const t=((p[0].x-q.a.x)*d.x+(p[0].y-q.a.y)*d.y+(p[0].z-q.a.z)*d.z)/len2,foot={x:q.a.x+t*d.x,y:q.a.y+t*d.y,z:(q.a.z||0)+t*d.z};
  if(kind==="perpendicular"){
   if(Math.hypot(p[0].x-foot.x,p[0].y-foot.y,p[0].z-foot.z)<1e-8){say("Точка уже лежит на выбранном отрезке; перпендикуляр нулевой длины не строится.");return}
   remember();let fp=state.points.find(x=>Math.hypot(x.x-foot.x,x.y-foot.y,x.z-foot.z)<1e-7);
