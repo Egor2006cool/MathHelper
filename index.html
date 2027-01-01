@@ -815,17 +815,8 @@ function section(plane){const hits=[];const add=p=>{if(!hits.some(q=>Math.hypot(
 function draw3d(g,w,h){g.clearRect(0,0,w,h);g.fillStyle="#fbfcff";g.fillRect(0,0,w,h);const projected=state.vertices.map(project);const faceDepth=state.faces.map((f,i)=>({f,i,z:f.reduce((sum,j)=>sum+projected[j].z/f.length,0)})).sort((a,b)=>b.z-a.z);
 faceDepth.forEach(({f,i})=>{g.beginPath();f.forEach((j,k)=>{const p=projected[j];k?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();if(state.render==="solid"){g.fillStyle=state.activeSurface&&state.activeSurface.type==="face"&&state.activeSurface.index===i?"rgba(77,139,232,.20)":"rgba(120,151,190,.055)";g.fill()}if($("gl-show-edges").checked){g.strokeStyle="#aab6c6";g.lineWidth=.8;g.stroke()}});
 if(state.render==="wire"&&$("gl-show-hidden").checked){g.setLineDash([5,5]);g.strokeStyle="rgba(150,175,210,.38)";state.edges.forEach(e=>{g.beginPath();g.moveTo(projected[e[0]].x,projected[e[0]].y);g.lineTo(projected[e[1]].x,projected[e[1]].y);g.stroke()});g.setLineDash([])}
-const edgeIsHidden=(edge,a,b)=>{
- const x=(a.x+b.x)/2,y=(a.y+b.y)/2,edgeDepth=(a.z+b.z)/2;
- return state.faces.some(face=>{
-  if(face.includes(edge[0])&&face.includes(edge[1]))return false;
-  if(!pointInFace(x,y,face))return false;
-  const plane=facePlane(face),hit=plane&&rayPlane(x,y,plane);
-  return !!hit&&hit.t<edgeDepth-1e-5;
- });
-};
 state.edges.forEach((e,i)=>{
- const a=projected[e[0]],b=projected[e[1]],sel=state.selectedEdges.includes("e"+i),hidden=edgeIsHidden(e,a,b);
+ const a=projected[e[0]],b=projected[e[1]],sel=state.selectedEdges.includes("e"+i),hidden=edgeIsHidden(e);
  if(hidden&&!$("gl-show-hidden").checked)return;
  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);
  g.strokeStyle=hidden?(sel?"#3478df":"rgba(130,148,171,.72)"):(sel?"#3478df":"#536b89");
@@ -890,7 +881,17 @@ function renderLists(){$("gl-points").innerHTML=state.points.length?state.points
 function renderObjectInfo(){const el=$("gl-object-info");if(!el)return;let html="";const fmt=p=>"("+[p.x,p.y,p.z].map(n=>Number(n||0).toFixed(2)).join(", ")+")";if(state.activeElement&&state.activeElement.type==="point"){const p=state.points.find(q=>q.id===state.activeElement.id);if(p)html="<b>Точка "+p.name+"</b><br>Координаты: "+fmt(p)}else if(state.activeElement&&state.activeElement.type==="vertex"){const p=state.vertices[state.activeElement.index];if(p)html="<b>Вершина "+String.fromCharCode(65+state.activeElement.index)+"</b><br>Координаты: "+fmt(p)}else if(state.activeElement&&state.activeElement.type==="construction"){const c=state.constructions[state.activeElement.index];if(c)html="<b>Отрезок "+(state.activeElement.index+1)+"</b><br>Концы: "+fmt(c.start)+" и "+fmt(c.end)}else if(state.activeElement&&state.activeElement.type==="edge"){const e=state.edges[state.activeElement.index];if(e){const a=state.vertices[e[0]],b=state.vertices[e[1]];html="<b>Ребро "+(state.activeElement.index+1)+"</b><br>Вершины: "+String.fromCharCode(65+e[0])+" — "+String.fromCharCode(65+e[1])+"<br>Длина: "+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(3)}}else if(state.activeElement&&state.activeElement.type==="plane"){html="<b>Построенная плоскость "+(state.activeElement.index+1)+"</b><br>Точек в композиции: "+state.points.length}else if(state.activeSurface){html="<b>"+(state.activeSurface.type==="face"?"Грань "+(state.activeSurface.index+1):"Плоскость")+"</b><br>Точек в композиции: "+state.points.length}else if(state.selected.length){html="<b>Выбрано точек: "+state.selected.length+"</b><br>"+state.points.filter(p=>state.selected.includes(p.id)).map(p=>p.name+" "+fmt(p)).join("<br>")}else{html="<b>"+$("gl-shape").selectedOptions[0].text+"</b><br>Измерение: "+state.dimension.toUpperCase()+"<br>Вершин: "+state.vertices.length+"<br>Рёбер: "+state.edges.length+"<br>Граней: "+state.faces.length+"<br><b>Точки:</b><br>"+(state.points.length?state.points.map(p=>p.name+" "+fmt(p)).join("<br>"):"пока нет")}el.innerHTML=html}
 function hitConstructionSegment(x,y){let best=12,found=-1,depth=-Infinity;state.constructions.forEach((c,i)=>{if(c.type!=="segment"||!c.start||!c.end)return;const a=screenPoint(c.start),b=screenPoint(c.end),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(x-a.x-t*dx,y-a.y-t*dy),z=(a.z||0)+((b.z||0)-(a.z||0))*t;if(dist<best||(dist<=best+1&&z>depth)){best=dist;depth=z;found=i}});return found}
 function screenPoint(p){if(state.dimension==="2d"){const r=canvas().getBoundingClientRect(),sc=Math.min(r.width,r.height)*.34*state.scale;return{x:r.width/2+p.x*sc,y:r.height/2-p.y*sc}}return project(p)}
-function hitEdge(x,y){let best=14,found=-1,depth=-Infinity;state.edges.forEach((e,i)=>{const a=screenPoint(state.vertices[e[0]]),b=screenPoint(state.vertices[e[1]]),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(x-a.x-t*dx,y-a.y-t*dy),z=(a.z||0)+((b.z||0)-(a.z||0))*t;if(dist<best||(dist<=best+1&&z>depth)){best=dist;depth=z;found=i}});return found}
+function edgeIsHidden(edge){
+ if(state.dimension!=="3d")return false;
+ const a=project(state.vertices[edge[0]]),b=project(state.vertices[edge[1]]),x=(a.x+b.x)/2,y=(a.y+b.y)/2,edgeDepth=(a.z+b.z)/2;
+ return state.faces.some(face=>{
+  if(face.includes(edge[0])&&face.includes(edge[1]))return false;
+  if(!pointInFace(x,y,face))return false;
+  const plane=facePlane(face),hit=plane&&rayPlane(x,y,plane);
+  return !!hit&&hit.t<edgeDepth-1e-5;
+ });
+}
+function hitEdge(x,y){let best=14,found=-1,depth=-Infinity;state.edges.forEach((e,i)=>{if(edgeIsHidden(e)&&!$("gl-show-hidden").checked)return;const a=screenPoint(state.vertices[e[0]]),b=screenPoint(state.vertices[e[1]]),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(x-a.x-t*dx,y-a.y-t*dy),z=(a.z||0)+((b.z||0)-(a.z||0))*t;if(dist<best||(dist<=best+1&&z>depth)){best=dist;depth=z;found=i}});return found}
 function getPointTarget(){
  const active=state.activeElement;
  if(active&&active.type==="edge"&&Number.isInteger(active.index))return{kind:"edge",index:active.index};
