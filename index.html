@@ -796,8 +796,12 @@ function make3d(){
   else{verts=ring.concat([v(0,0,h/2)]);faces.push(Array.from({length:n},(_,i)=>i).reverse());for(let i=0;i<n;i++)faces.push([i,(i+1)%n,n])}
  }else if(state.shape==="sphere"){
   const r=s/2,lat=Math.max(6,Math.floor(n/2)),lon=n;
-  for(let j=0;j<=lat;j++){const phi=-Math.PI/2+Math.PI*j/lat;for(let i=0;i<lon;i++){const theta=2*Math.PI*i/lon;verts.push(v(r*Math.cos(phi)*Math.cos(theta),r*Math.cos(phi)*Math.sin(theta),r*Math.sin(phi)))}}
-  for(let j=0;j<lat;j++)for(let i=0;i<lon;i++){const a=j*lon+i,b=j*lon+(i+1)%lon,c=(j+1)*lon+(i+1)%lon,e=(j+1)*lon+i;faces.push([a,b,c,e])}
+  verts.push(v(0,0,-r));
+  for(let j=1;j<lat;j++){const phi=-Math.PI/2+Math.PI*j/lat;for(let i=0;i<lon;i++){const theta=2*Math.PI*i/lon;verts.push(v(r*Math.cos(phi)*Math.cos(theta),r*Math.cos(phi)*Math.sin(theta),r*Math.sin(phi)))}}
+  const north=verts.length;verts.push(v(0,0,r));
+  for(let i=0;i<lon;i++){const next=(i+1)%lon;faces.push([0,1+next,1+i])}
+  for(let j=0;j<lat-2;j++)for(let i=0;i<lon;i++){const next=(i+1)%lon,a=1+j*lon+i,b=1+j*lon+next,c=1+(j+1)*lon+next,e=1+(j+1)*lon+i;faces.push([a,b,c,e])}
+  const last=1+(lat-2)*lon;for(let i=0;i<lon;i++){const next=(i+1)%lon;faces.push([north,last+i,last+next])}
  }
  state.vertices=verts;state.faces=faces;state.edges=[];const seen={};
  faces.forEach(f=>f.forEach((a,i)=>{const b=f[(i+1)%f.length],k=[Math.min(a,b),Math.max(a,b)].join("-");if(!seen[k]){seen[k]=1;state.edges.push([a,b])}}));
