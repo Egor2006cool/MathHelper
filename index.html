@@ -772,7 +772,7 @@ function make3d(){
  }
  state.vertices=verts;state.faces=faces;state.edges=[];const seen={};
  faces.forEach(f=>f.forEach((a,i)=>{const b=f[(i+1)%f.length],k=[Math.min(a,b),Math.max(a,b)].join("-");if(!seen[k]){seen[k]=1;state.edges.push([a,b])}}));
- state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.selectedEdges=[];state.activeElement=null;state.preview=null;state.history=[];renderLists();glDraw();
+ state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.pointMode=false;state.pointTarget=null;state.tool="inspect";state.preview=null;state.history=[];const pb=$("gl-point-mode");if(pb){pb.classList.remove("active");pb.textContent="＋ Добавить точки"}renderLists();glDraw();
 }
 function make2d(){
  const s=Number(state.params.size)||4,w=Number(state.params.width)||5,h=Number(state.params.height)||3,n=Math.max(3,Math.min(12,Number(state.params.sides)||5));let p=[];
@@ -783,7 +783,7 @@ function make2d(){
  else if(state.shape==="parallelogram"){p=[v(-w/2,-h/2),v(w/2,-h/2),v(w/2+w*.25,h/2),v(-w/2+w*.25,h/2)]}
  else if(state.shape.includes("trapezoid")){const shift=state.shape==="right-trapezoid"?-w/2:state.shape==="isosceles-trapezoid"?0:-w*.18,top=w*.55;p=[v(-w/2,-h/2),v(w/2,-h/2),v(shift+top/2,h/2),v(shift-top/2,h/2)]}
  else {for(let i=0;i<n;i++){let a=2*Math.PI*i/n;p.push(v(Math.cos(a)*s/2,Math.sin(a)*s/2))}}
- state.vertices=p;state.faces=[p.map((_,i)=>i)];state.edges=p.map((_,i)=>[i,(i+1)%p.length]);state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.preview=null;state.history=[];renderLists();glDraw();
+ state.vertices=p;state.faces=[p.map((_,i)=>i)];state.edges=p.map((_,i)=>[i,(i+1)%p.length]);state.points=[];state.constructions=[];state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.pointMode=false;state.pointTarget=null;state.tool="inspect";state.preview=null;state.history=[];const pb=$("gl-point-mode");if(pb){pb.classList.remove("active");pb.textContent="＋ Добавить точки"}renderLists();glDraw();
 }
 function glCreateShape(){state.dimension=$("gl-dimension").value;state.shape=$("gl-shape").value;state.mode=$("gl-build-mode").value;state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;makeShape();glUpdateHint()}
 function makeShape(){const list=state.dimension==="3d"?shapes3:shapes2;if(!list.some(x=>x[0]===state.shape))state.shape=list[0][0];$("gl-shape").innerHTML=list.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");$("gl-shape").value=state.shape;renderParams();state.dimension==="3d"?make3d():make2d();$("gl-scene-label").textContent=$("gl-shape").selectedOptions[0].text+" · "+state.dimension.toUpperCase();$("gl-mode-solid").style.display=state.dimension==="3d"?"":"none";$("gl-mode-wire").style.display=state.dimension==="3d"?"":"none"}
@@ -907,7 +907,7 @@ window.glTogglePointMode=function(){
  glUpdateHint();
  if(state.pointMode&&state.pointTarget)say("Режим привязан к выбранному "+(state.pointTarget.kind==="edge"?"ребру":"отрезку")+". Щёлкай рядом с ним, чтобы ставить точки строго на линии.");
 };
-window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;renderLists();glDraw()};
+window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;state.pointTarget=null;if(state.pointMode){const b=$("gl-point-mode");b.textContent="✓ Режим добавления точек";glUpdateHint()}renderLists();glDraw()};
 window.glConnectPoints=function(){const ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length!==2){say("Для отрезка выбери ровно две точки.");return}if(Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y,ps[0].z-ps[1].z)<1e-8){say("Нельзя построить отрезок нулевой длины: выбери разные точки.");return}remember();state.constructions.push({type:"segment",pointIds:ps.map(p=>p.id),start:{x:ps[0].x,y:ps[0].y,z:ps[0].z},end:{x:ps[1].x,y:ps[1].y,z:ps[1].z}});renderLists();glDraw();say("Точки соединены отрезком.")};
 function addPlaneIntersectionPoints(plane,planeIndex){
  if(!plane||!plane.n)return 0;
@@ -983,7 +983,7 @@ window.glResetCamera=function(){state.rotation={x:-.48,y:.65};state.scale=state.
 window.glZoom=function(direction){state.scale=Math.max(.16,Math.min(2.4,state.scale*(direction>0?1.18:1/1.18)));glDraw();updateZoomLabel()};
 function updateZoomLabel(){const el=$("gl-zoom-value");if(el)el.textContent=Math.round(state.scale*100)+"%"}
 canvas().addEventListener("wheel",e=>{e.preventDefault();state.scale=Math.max(.16,Math.min(2.4,state.scale*(e.deltaY<0?1.10:1/1.10)));glDraw();updateZoomLabel()},{passive:false});
-window.glNew=function(){if(!confirm("Создать новую композицию? Несохранённые изменения будут потеряны."))return;state.points=[];state.selected=[];state.constructions=[];state.preview=null;state.history=[];renderLists();glDraw();say("Создана пустая композиция на основе текущей фигуры.")};
+window.glNew=function(){if(!confirm("Создать новую композицию? Несохранённые изменения будут потеряны."))return;state.points=[];state.selected=[];state.selectedEdges=[];state.constructions=[];state.preview=null;state.history=[];state.activeElement=null;state.activeSurface=null;state.pointMode=false;state.pointTarget=null;state.tool="inspect";const b=$("gl-point-mode");b.classList.remove("active");b.textContent="＋ Добавить точки";glUpdateHint();renderLists();glDraw();say("Создана пустая композиция на основе текущей фигуры.")};
 window.glSave=function(){const data={format:"mathhelper.geometry",schemaVersion:1,name:$("gl-shape").selectedOptions[0].text,createdUtc:new Date().toISOString(),scene:{dimension:state.dimension,renderMode:state.render,buildMode:state.mode,shape:{type:state.shape,parameters:state.params},rotation:state.rotation,scale:state.scale,vertices:state.vertices,faces:state.faces,edges:state.edges,points:state.points,constructions:state.constructions}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="geometry-"+state.shape+"-"+new Date().toISOString().slice(0,10)+".mhgeo";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);say("Композиция экспортирована в файл .mhgeo.")};
 function validVector(p){return !!p&&[p.x,p.y,p.z??0].every(v=>typeof v==="number"&&Number.isFinite(v))}
 function validateGeometryFile(s){
@@ -994,9 +994,12 @@ function validateGeometryFile(s){
  if(!Array.isArray(s.faces)||s.faces.length>500||!s.faces.every(f=>Array.isArray(f)&&f.length>=3&&f.every(i=>Number.isInteger(i)&&i>=0&&i<s.vertices.length)))throw new Error("Некорректное описание граней.");
  if(!Array.isArray(s.points)||s.points.length>500)throw new Error("Некорректный список точек.");
  const ids=new Set(),names=new Set();
- s.points.forEach(p=>{if(!p||typeof p.id!=="string"||!p.id||p.id.length>120||typeof p.name!=="string"||!/^[A-Za-zА-Яа-яЁё0-9_-]{1,24}$/.test(p.name)||!validVector(p)||ids.has(p.id)||names.has(p.name))throw new Error("Точки содержат некорректные или повторяющиеся идентификаторы/имена.");ids.add(p.id);names.add(p.name)});
+ s.points.forEach(p=>{if(!p||typeof p.id!=="string"||!/^[A-Za-z0-9_-]{1,120}$/.test(p.id)||typeof p.name!=="string"||!/^[A-Za-zА-Яа-яЁё0-9_-]{1,24}$/.test(p.name)||!validVector(p)||ids.has(p.id)||names.has(p.name))throw new Error("Точки содержат некорректные или повторяющиеся идентификаторы/имена.");ids.add(p.id);names.add(p.name)});
  if(!Array.isArray(s.constructions)||s.constructions.length>200)throw new Error("Некорректный список построений.");
  s.constructions.forEach(c=>{if(!c||!["segment","plane","line"].includes(c.type)||!Array.isArray(c.pointIds)||c.pointIds.some(id=>!ids.has(id)))throw new Error("Некорректное построение или ссылка на отсутствующую точку.");if(c.type==="segment"&&(!validVector(c.start)||!validVector(c.end)))throw new Error("У отрезка некорректные концы.");if(c.type==="plane"&&(!c.equation||!c.equation.n||![c.equation.n.x,c.equation.n.y,c.equation.n.z,c.equation.d].every(Number.isFinite)||!Array.isArray(c.polygon)||!c.polygon.every(validVector)))throw new Error("У плоскости некорректное уравнение или сечение.")});
+ if(s.shape.parameters!==undefined&&(!s.shape.parameters||typeof s.shape.parameters!=="object"||Array.isArray(s.shape.parameters)||Object.values(s.shape.parameters).some(v=>typeof v!=="number"||!Number.isFinite(v)||Math.abs(v)>1000)))throw new Error("Некорректные параметры фигуры.");
+ if(s.renderMode!==undefined&&!["solid","wire"].includes(s.renderMode))throw new Error("Неизвестный режим отображения.");
+ if(s.buildMode!==undefined&&!["free","parametric"].includes(s.buildMode))throw new Error("Неизвестный режим построения.");
  if(s.edges!==undefined&&(!Array.isArray(s.edges)||s.edges.length>1000||!s.edges.every(e=>Array.isArray(e)&&e.length===2&&e.every(i=>Number.isInteger(i)&&i>=0&&i<s.vertices.length))))throw new Error("Некорректный список рёбер.");
  if(s.rotation&&![s.rotation.x,s.rotation.y].every(Number.isFinite))throw new Error("Некорректное положение камеры.");
  if(s.scale!==undefined&&(!Number.isFinite(s.scale)||s.scale<.16||s.scale>2.4))throw new Error("Некорректный масштаб сцены.");
