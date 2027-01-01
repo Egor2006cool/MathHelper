@@ -886,7 +886,7 @@ function auxLine(kind){
   if(Math.hypot(p[0].x-foot.x,p[0].y-foot.y,p[0].z-foot.z)<1e-8){say("Точка уже лежит на выбранном отрезке; перпендикуляр нулевой длины не строится.");return}
   remember();let fp=state.points.find(x=>Math.hypot(x.x-foot.x,x.y-foot.y,x.z-foot.z)<1e-7);
   if(!fp){fp={id:"p-foot-"+Date.now(),name:nextPointName(),...foot};state.points.push(fp)}
-  addAuxSegment(p[0],foot,[p[0].ref,{kind:"point",id:fp.id}]);state.activeElement={type:"construction",index:state.constructions.length-1};state.selected=[fp.id];state.selectedVertices=[];
+  addAuxSegment(q.a,foot,[pointRefAt(q.a),{kind:"point",id:fp.id}]);addAuxSegment(foot,q.b,[{kind:"point",id:fp.id},pointRefAt(q.b)]);addAuxSegment(p[0],foot,[p[0].ref,{kind:"point",id:fp.id}]);state.activeElement={type:"construction",index:state.constructions.length-1};state.selected=[fp.id];state.selectedVertices=[];
   renderLists();glDraw();say("Перпендикуляр построен. Основание H = "+fp.name+". Длина: "+Math.hypot(p[0].x-foot.x,p[0].y-foot.y,p[0].z-foot.z).toFixed(3)+".");return;
  }
  const scale=Math.sqrt(len2),end={x:p[0].x+d.x/scale*scale,y:p[0].y+d.y/scale*scale,z:p[0].z+d.z/scale*scale};
@@ -900,13 +900,13 @@ function geoRefName(ref){return constructionPointName(ref)}
 function getAllAngles(){
  const nodes=new Map(),addRay=(cr,or,cp,op)=>{const ck=geoRefKey(cr),rk=geoRefKey(or);if(!ck||!rk||ck===rk)return;if(!nodes.has(ck))nodes.set(ck,{ref:cr,p:cp,rays:new Map()});const n=nodes.get(ck);if(!n.rays.has(rk))n.rays.set(rk,{ref:or,p:op})};
  const addSeg=(a,b,ar,br)=>{if(!a||!b||!ar||!br||Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-8)return;addRay(ar,br,a,b);addRay(br,ar,b,a)};
- state.edges.forEach((e,i)=>{const ex=state.edgeExtensions[i]||{start:state.vertices[e[0]],end:state.vertices[e[1]]};addSeg(ex.start,ex.end,ex.startRef||{kind:"vertex",index:e[0]},ex.endRef||{kind:"vertex",index:e[1]})});
+ if(!(state.dimension==="2d"&&state.shape==="circle"))state.edges.forEach((e,i)=>{const ex=state.edgeExtensions[i]||{start:state.vertices[e[0]],end:state.vertices[e[1]]};addSeg(ex.start,ex.end,ex.startRef||{kind:"vertex",index:e[0]},ex.endRef||{kind:"vertex",index:e[1]})});
  state.constructions.forEach(c=>{if(c.type!=="segment"||!c.start||!c.end)return;const refs=c.endpointRefs||[pointRefAt(c.start),pointRefAt(c.end)];addSeg(c.start,c.end,refs[0],refs[1])});
  const out=[];nodes.forEach((node,centerKey)=>{const rays=Array.from(node.rays.entries());for(let i=0;i<rays.length;i++)for(let j=i+1;j<rays.length;j++){const [ka,A]=rays[i],[kb,B]=rays[j],u={x:A.p.x-node.p.x,y:A.p.y-node.p.y,z:A.p.z-node.p.z},v={x:B.p.x-node.p.x,y:B.p.y-node.p.y,z:B.p.z-node.p.z},lu=Math.hypot(u.x,u.y,u.z),lv=Math.hypot(v.x,v.y,v.z);if(lu<1e-9||lv<1e-9)continue;const deg=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y+u.z*v.z)/(lu*lv))))*180/Math.PI;if(deg<.01||deg>179.99)continue;out.push({key:centerKey+"|"+[ka,kb].sort().join("|"),refs:[A.ref,node.ref,B.ref],points:[A.p,node.p,B.p],degrees:deg,name:geoRefName(A.ref)+geoRefName(node.ref)+geoRefName(B.ref)})}});
  state.angles.forEach((a,i)=>{if(!a.refs||a.refs.length!==3)return;const ps=a.refs.map(ref=>ref.kind==="vertex"?state.vertices[ref.index]:state.points.find(p=>p.id===ref.id)).filter(Boolean);if(ps.length===3&&!out.some(x=>x.name===a.name&&Math.abs(x.degrees-a.degrees)<.01))out.push({key:"saved:"+i,refs:a.refs,points:ps,degrees:a.degrees,name:a.name||a.refs.map(geoRefName).join("")})});
  return out.sort((a,b)=>a.name.localeCompare(b.name));
 }
-function drawAllAngles(g,is2d,w,h){getAllAngles().forEach(a=>{const q=a.points.map(p=>is2d?{x:w/2+p.x*Math.min(w,h)*.34*state.scale,y:h/2-p.y*Math.min(w,h)*.34*state.scale}:project(p)),A=q[0],B=q[1],C=q[2],aa=Math.atan2(A.y-B.y,A.x-B.x),bb=Math.atan2(C.y-B.y,C.x-B.x);let delta=((bb-aa+Math.PI*3)%(Math.PI*2))-Math.PI;const radius=activeAngleKey===a.key?34:25;g.beginPath();g.arc(B.x,B.y,radius,aa,aa+delta,delta<0);g.strokeStyle=activeAngleKey===a.key?"#7c3aed":"#a78bfa";g.lineWidth=activeAngleKey===a.key?3.5:2;g.stroke();const mid=aa+delta/2;drawLabel(g,a.degrees.toFixed(1)+"°",B.x+(radius+8)*Math.cos(mid),B.y+(radius+8)*Math.sin(mid))})}
+function drawAllAngles(g,is2d,w,h){getAllAngles().forEach(a=>{const q=a.points.map(p=>is2d?{x:w/2+p.x*Math.min(w,h)*.34*state.scale,y:h/2-p.y*Math.min(w,h)*.34*state.scale}:project(p)),A=q[0],B=q[1],C=q[2],aa=Math.atan2(A.y-B.y,A.x-B.x),bb=Math.atan2(C.y-B.y,C.x-B.x);let delta=((bb-aa+Math.PI*3)%(Math.PI*2))-Math.PI;const radius=activeAngleKey===a.key?34:25;g.beginPath();g.arc(B.x,B.y,radius,aa,aa+delta,delta<0);g.strokeStyle=activeAngleKey===a.key?"#7c3aed":"#a78bfa";g.lineWidth=activeAngleKey===a.key?3.5:2;g.stroke();const mid=aa+delta/2;if(Math.abs(a.degrees-90)<.2){const r=12,p1={x:B.x+r*Math.cos(aa),y:B.y+r*Math.sin(aa)},p2={x:p1.x+r*Math.cos(aa+delta),y:p1.y+r*Math.sin(aa+delta)},p3={x:B.x+r*Math.cos(aa+delta),y:B.y+r*Math.sin(aa+delta)};g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.lineTo(p3.x,p3.y);g.stroke()}drawLabel(g,a.degrees.toFixed(1)+"°",B.x+(radius+8)*Math.cos(mid),B.y+(radius+8)*Math.sin(mid))})}
 window.glSelectAngle=function(key){activeAngleKey=activeAngleKey===key?null:key;renderLists();glDraw()};
 function togglePointSelection(ref){if(ref.kind==="point"){const id=ref.id;state.selected=state.selected.includes(id)?state.selected.filter(x=>x!==id):state.selected.concat(id)}else if(ref.kind==="vertex"){const i=ref.index;state.selectedVertices=state.selectedVertices.includes(i)?state.selectedVertices.filter(x=>x!==i):state.selectedVertices.concat(i)}}
 function createDraggedSegment(d,screenX,screenY){
@@ -924,6 +924,10 @@ function createDraggedSegment(d,screenX,screenY){
 function pointerDown(e){
  const r=canvas().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  if(state.sketchMode&&state.dimension==="2d"){state.sketches.push([{x,y}]);state.sketchDrawing=true;canvas().setPointerCapture(e.pointerId);return}
+ const hp=hitPoint(x,y);
+ if(hp){state.segmentDrag={start:{x:hp.x,y:hp.y,z:hp.z||0},startRef:{kind:"point",id:hp.id},startScreen:{x,y},currentScreen:{x,y},moved:false};canvas().setPointerCapture(e.pointerId);return}
+ const vi=hitVertex(x,y);
+ if(vi>=0){const p=state.vertices[vi];state.segmentDrag={start:{x:p.x,y:p.y,z:p.z||0},startRef:{kind:"vertex",index:vi},startScreen:{x,y},currentScreen:{x,y},moved:false};canvas().setPointerCapture(e.pointerId);return}
  if(state.pointMode){
   if(state.pointTarget){const snapped=projectPointToTarget(x,y,state.pointTarget);if(!snapped){say("Щёлкни рядом с выбранным ребром или отрезком, чтобы поставить точку на нём.");return}addPoint(snapped);return}
   if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34*state.scale;addPoint({x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0});return}
@@ -935,10 +939,6 @@ function pointerDown(e){
   if(state.activeSurface.type==="plane"){const c=state.constructions[state.activeSurface.index];if(!c||!inside(c.polygon.map(project),{x,y})){say("Точка должна находиться внутри выбранной плоскости.");return}}
   addPoint(hit.point);return;
  }
- const hp=hitPoint(x,y);
- if(hp){state.segmentDrag={start:{x:hp.x,y:hp.y,z:hp.z||0},startRef:{kind:"point",id:hp.id},startScreen:{x,y},currentScreen:{x,y},moved:false};canvas().setPointerCapture(e.pointerId);return}
- const vi=hitVertex(x,y);
- if(vi>=0){const p=state.vertices[vi];state.segmentDrag={start:{x:p.x,y:p.y,z:p.z||0},startRef:{kind:"vertex",index:vi},startScreen:{x,y},currentScreen:{x,y},moved:false};canvas().setPointerCapture(e.pointerId);return}
  const ei=hitEdge(x,y);
  if(ei>=0){const token="e"+ei,was=state.selectedEdges.includes(token);state.selectedEdges=was?state.selectedEdges.filter(v=>v!==token):state.selectedEdges.concat(token);state.activeElement=was?(state.selectedEdges.length?{type:state.selectedEdges[state.selectedEdges.length-1][0]==="e"?"edge":"construction",index:Number(state.selectedEdges[state.selectedEdges.length-1].slice(1))}:null):{type:"edge",index:ei};state.activeSurface=null;state.selected=[];renderLists();glDraw();return}
  const ci=hitConstructionSegment(x,y);
