@@ -897,7 +897,38 @@ window.glTogglePointMode=function(){
 };
 window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;renderLists();glDraw()};
 window.glConnectPoints=function(){const ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length!==2){say("Для отрезка выбери ровно две точки.");return}remember();state.constructions.push({type:"segment",pointIds:ps.map(p=>p.id),start:{x:ps[0].x,y:ps[0].y,z:ps[0].z},end:{x:ps[1].x,y:ps[1].y,z:ps[1].z}});renderLists();glDraw();say("Точки соединены отрезком.")};
-window.glMakePlane=function(){if(state.dimension!=="3d"||state.selected.length!==3){say("Для плоскости в 3D выбери ровно три точки.");return}const c=makeConstruction();if(c.error){say(c.error);return}if(c.polygon.length<3){say("Плоскость определена, но не пересекает тело многоугольником.");return}remember();state.constructions.push(c);state.preview=null;renderLists();glDraw();say("Плоскость построена по трём точкам.")};
+function addPlaneIntersectionPoints(plane,planeIndex){
+ if(!plane||!plane.n)return 0;
+ const candidates=[];
+ const addCandidate=(p,source)=>{
+  if(!p||![p.x,p.y,p.z].every(Number.isFinite))return;
+  if(!candidates.some(q=>Math.hypot(q.p.x-p.x,q.p.y-p.y,q.p.z-p.z)<1e-6))candidates.push({p:{x:p.x,y:p.y,z:p.z},source});
+ };
+ const intersect=(a,b,source)=>{
+  const da=plane.n.x*a.x+plane.n.y*a.y+plane.n.z*a.z+plane.d;
+  const db=plane.n.x*b.x+plane.n.y*b.y+plane.n.z*b.z+plane.d;
+  const eps=1e-7;
+  if(Math.abs(da)<=eps&&Math.abs(db)<=eps)return;
+  if(Math.abs(da)<=eps){addCandidate(a,source);return}
+  if(Math.abs(db)<=eps){addCandidate(b,source);return}
+  if((da<0&&db>0)||(da>0&&db<0)){
+   const t=da/(da-db);
+   addCandidate({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t},source);
+  }
+ };
+ state.edges.forEach((e,i)=>intersect(state.vertices[e[0]],state.vertices[e[1]],{kind:"edge",index:i}));
+ state.constructions.forEach((c,i)=>{if(c.type==="segment"&&c.start&&c.end)intersect(c.start,c.end,{kind:"construction",index:i})});
+ let created=0;
+ const nextName=()=>{let max=0;state.points.forEach(p=>{const m=/^P(\d+)$/.exec(p.name||"");if(m)max=Math.max(max,Number(m[1]))});return"P"+(max+1)};
+ candidates.forEach(({p,source})=>{
+  if(state.points.some(q=>Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)<1e-6))return;
+  const id="p-plane-"+Date.now()+"-"+created+"-"+Math.floor(Math.random()*10000);
+  state.points.push({id,name:nextName(),x:p.x,y:p.y,z:p.z,intersection:{kind:source.kind,index:source.index,planeIndex}});
+  created++;
+ });
+ return created;
+}
+window.glMakePlane=function(){if(state.dimension!=="3d"||state.selected.length!==3){say("Для плоскости в 3D выбери ровно три точки.");return}const c=makeConstruction();if(c.error){say(c.error);return}if(c.polygon.length<3){say("Плоскость определена, но не пересекает тело многоугольником.");return}remember();state.constructions.push(c);const count=addPlaneIntersectionPoints(c.equation,state.constructions.length-1);state.preview=null;renderLists();glDraw();say("Плоскость построена. Автоматически создано точек пересечения: "+count+".")};
 function cross3(a,b){return{x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}}
 window.glExtendToIntersection=function(){
  if(state.selectedEdges.length!==2){say("Выбери ровно два ребра или отрезка на сцене.");return}
@@ -935,7 +966,7 @@ window.glDeletePoint=function(id){remember();state.points=state.points.filter(p=
 window.glDeleteConstruction=function(i){remember();state.constructions.splice(i,1);glDraw();renderLists()};
 function makeConstruction(){const ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(state.dimension==="2d"){if(ps.length!==2)return{error:"Для прямой в 2D выберите ровно две точки."};return{type:"line",pointIds:ps.map(p=>p.id)}}if(ps.length!==3)return{error:"Для плоскости в 3D выберите ровно три точки."};const plane=planeOf(ps[0],ps[1],ps[2]);if(!plane)return{error:"Эти три точки лежат на одной прямой. Выберите три неколлинеарные точки."};return{type:"plane",pointIds:ps.map(p=>p.id),equation:plane,polygon:section(plane)}}
 window.glPreview=function(){const c=makeConstruction();if(c.error){say(c.error);return}if(c.type==="plane"&&c.polygon.length<3){say("Плоскость построена, но не образует многоугольного сечения внутри этого тела.");state.preview=c}else{state.preview={...c,preview:true};say("Предпросмотр готов. Он не сохранён в композиции. Нажмите «Построить», чтобы зафиксировать.")}glDraw()};
-window.glCommit=function(){const c=state.preview||makeConstruction();if(c.error){say(c.error);return}if(c.type==="plane"&&c.polygon.length<3){say("Плоскость не пересекает тело по многоугольнику; зафиксировать сечение нельзя.");return}remember();const copy=JSON.parse(JSON.stringify(c));delete copy.preview;state.constructions.push(copy);state.preview=null;renderLists();glDraw();say("Построение зафиксировано и войдёт в файл композиции.")};
+window.glCommit=function(){const c=state.preview||makeConstruction();if(c.error){say(c.error);return}if(c.type==="plane"&&c.polygon.length<3){say("Плоскость не пересекает тело по многоугольнику; зафиксировать сечение нельзя.");return}remember();const copy=JSON.parse(JSON.stringify(c));delete copy.preview;state.constructions.push(copy);const count=copy.type==="plane"?addPlaneIntersectionPoints(copy.equation,state.constructions.length-1):0;state.preview=null;renderLists();glDraw();say("Построение зафиксировано. "+(copy.type==="plane"?"Автоматически создано точек пересечения: "+count+".":"") );};
 window.glUndo=function(){if(!state.history.length){say("История действий пуста.");return}restore(state.history.pop());say("Последнее действие отменено.")};
 window.glResetCamera=function(){state.rotation={x:-.48,y:.65};state.scale=state.dimension==="3d"?.48:.82;glDraw();updateZoomLabel()};
 window.glZoom=function(direction){state.scale=Math.max(.16,Math.min(2.4,state.scale*(direction>0?1.18:1/1.18)));glDraw();updateZoomLabel()};
