@@ -703,7 +703,7 @@
    <div class="gl-divider"></div><div class="gl-object-actions"><button type="button" onclick="glConnectPoints()">Соединить точки</button><button type="button" onclick="glMakePlane()">Провести плоскость</button><button type="button" onclick="glExtendToIntersection()">Продлить до пересечения</button><button type="button" onclick="glClearSelection()">Снять выбор</button></div><div class="gl-muted">Для пересечения выбери два ребра или отрезка прямо на сцене.</div>
    <div class="gl-divider"></div><h3>Вспомогательные построения</h3>
    <label class="gl-field">Высота треугольника<input id="gl-aux-height" type="number" min="0.2" max="100" step="0.1" value="2"></label>
-   <div class="gl-object-actions"><button type="button" onclick="glAuxTriangle()">Треугольник на стороне</button><button type="button" onclick="glAuxMidpoint()">Середина отрезка</button><button type="button" onclick="glAuxPerpendicular()">Перпендикуляр</button><button type="button" onclick="glAuxParallel()">Параллель</button><button type="button" onclick="glToggleSketch()">Набросок 2D</button></div>
+   <div class="gl-object-actions"><button type="button" onclick="glAuxTriangle()">Треугольник на стороне</button><button type="button" onclick="glAuxMidpoint()">Середина отрезка</button><button type="button" onclick="glAuxPerpendicular()">Перпендикуляр</button><button type="button" onclick="glAuxParallel()">Параллель</button><button type="button" onclick="glAuxMedian()">Медиана</button><button type="button" onclick="glAuxBisector()">Биссектриса</button><button type="button" onclick="glToggleSketch()">Набросок 2D</button></div>
    <div class="gl-muted">Перпендикуляр: выбери отрезок и точку — основание H вычислится автоматически. Углы рассчитываются автоматически по соединённым сторонам и отображаются справа.</div>
    <div class="gl-divider"></div>
    <details class="gl-advanced"><summary>Дополнительные настройки</summary>
@@ -890,9 +890,8 @@ function addAuxSegment(a,b,refs){
 }
 window.glAuxTriangle=function(){
  const q=selectedSegment(),h=Number($("gl-aux-height").value);if(!q||!Number.isFinite(h)||h<=0){say("Выбери сторону и укажи положительную высоту.");return}
- if(state.dimension!=="2d"){say("Для треугольника в 3D сначала выбери плоскость основания.");return}
- const dx=q.b.x-q.a.x,dy=q.b.y-q.a.y,len=Math.hypot(dx,dy);if(len<1e-9)return;
- remember();const p={x:(q.a.x+q.b.x)/2-dy/len*h,y:(q.a.y+q.b.y)/2+dx/len*h,z:0},id="p-aux-"+Date.now(),name=nextPointName();
+ const d={x:q.b.x-q.a.x,y:q.b.y-q.a.y,z:(q.b.z||0)-(q.a.z||0)},len=Math.hypot(d.x,d.y,d.z);if(len<1e-9)return;let n;if(state.dimension==="2d")n={x:-d.y/len,y:d.x/len,z:0};else{let ref=state.activeSurface&&state.activeSurface.type==="plane"?state.constructions[state.activeSurface.index]?.equation?.n:null;if(!ref&&state.activeSurface&&state.activeSurface.type==="face")ref=facePlane(state.faces[state.activeSurface.index])?.n;if(ref){const cross=cross3(ref,d);const l=Math.hypot(cross.x,cross.y,cross.z);n=l>1e-9?{x:cross.x/l,y:cross.y/l,z:cross.z/l}:null}if(!n){const axis=Math.abs(d.z/len)<.85?{x:0,y:0,z:1}:{x:0,y:1,z:0},cross=cross3(d,axis),l=Math.hypot(cross.x,cross.y,cross.z);n={x:cross.x/l,y:cross.y/l,z:cross.z/l}}}
+ remember();const p={x:(q.a.x+q.b.x)/2+n.x*h,y:(q.a.y+q.b.y)/2+n.y*h,z:((q.a.z||0)+(q.b.z||0))/2+n.z*h},id="p-aux-"+Date.now(),name=nextPointName();
  state.points.push({id,name,...p});addAuxSegment(q.a,p);addAuxSegment(p,q.b);addAuxSegment(q.a,q.b);
  state.selected=[id];state.selectedVertices=[];renderLists();glDraw();say("Вспомогательный треугольник построен на выбранной стороне.");
 };
@@ -916,7 +915,16 @@ function auxLine(kind){
  const scale=Math.sqrt(len2),end={x:p[0].x+d.x/scale*scale,y:p[0].y+d.y/scale*scale,z:p[0].z+d.z/scale*scale};
  remember();addAuxSegment(p[0],end,[p[0].ref,null]);renderLists();glDraw();say("Параллельная прямая построена.");
 }
-window.glAuxParallel=()=>auxLine("parallel");window.glAuxPerpendicular=()=>auxLine("perpendicular");
+window.glAuxParallel=()=>auxLine("parallel");window.glAuxPerpendicular=()=>auxLine("perpendicular");window.glAuxMedian=function(){
+ const q=selectedSegment(),p=selectedGeoPoints();if(!q||p.length!==1){say("Выбери сторону треугольника и противоположную ей вершину.");return}
+ const m={x:(q.a.x+q.b.x)/2,y:(q.a.y+q.b.y)/2,z:((q.a.z||0)+(q.b.z||0))/2};remember();let mp=state.points.find(x=>Math.hypot(x.x-m.x,x.y-m.y,x.z-m.z)<1e-7);if(!mp){mp={id:"p-mid-"+Date.now(),name:nextPointName(),...m};state.points.push(mp)}addAuxSegment(p[0],m,[p[0].ref,{kind:"point",id:mp.id}]);state.selected=[mp.id];state.selectedVertices=[];renderLists();glDraw();say("Медиана построена через середину "+mp.name+".");
+};
+window.glAuxBisector=function(){
+ const q=selectedSegment(),p=selectedGeoPoints();if(!q||p.length!==1){say("Выбери сторону AC и противоположную вершину B.");return}
+ const A=q.a,C=q.b,B=p[0],ab=Math.hypot(A.x-B.x,A.y-B.y,A.z-B.z),bc=Math.hypot(C.x-B.x,C.y-B.y,C.z-B.z);if(ab<1e-9||bc<1e-9){say("Невозможно построить биссектрису для нулевой стороны.");return}
+ const sum=ab+bc,D={x:(bc*A.x+ab*C.x)/sum,y:(bc*A.y+ab*C.y)/sum,z:((bc*(A.z||0)+ab*(C.z||0))/sum)};remember();let dp=state.points.find(x=>Math.hypot(x.x-D.x,x.y-D.y,x.z-D.z)<1e-7);if(!dp){dp={id:"p-bis-"+Date.now(),name:nextPointName(),...D};state.points.push(dp)}addAuxSegment(B,D,[B.ref,{kind:"point",id:dp.id}]);state.selected=[dp.id];state.selectedVertices=[];renderLists();glDraw();say("Биссектриса построена. Точка деления удовлетворяет AD:DC = AB:BC.");
+};
+
 window.glToggleSketch=function(){if(state.dimension!=="2d"){say("Набросок доступен только в 2D.");return}state.sketchMode=!state.sketchMode;say(state.sketchMode?"Режим наброска включён. Рисуй мышью.":"Режим наброска выключен.")};
 let activeAngleKey=null;const visibleAngleKeys=new Set();
 function geoRefKey(ref){return ref&&ref.kind==="vertex"?"v:"+ref.index:ref&&ref.kind==="point"?"p:"+ref.id:""}
