@@ -684,9 +684,10 @@
    <label class="gl-field">Построение
     <select id="gl-build-mode" onchange="glUpdateMode()"><option value="free">Свободное</option><option value="parametric">Параметрическое</option></select>
    </label>
-   <label class="gl-field">Инструмент
-    <select id="gl-tool" onchange="glUpdateHint()"><option value="surface">Выбрать грань / плоскость</option><option value="point">Точка на выбранной поверхности</option><option value="select">Выбрать точки / вращать</option><option value="edge">Выбрать рёбра</option></select>
-   </label>
+   <div class="gl-tool-note">
+     <button id="gl-point-mode" type="button" onclick="glTogglePointMode()">＋ Добавить точки</button>
+     <span>Обычный щелчок выбирает вершину, ребро или грань. В режиме добавления точек щёлкни по поверхности фигуры.</span>
+    </div>
    <div class="gl-row">
     <button type="button" onclick="glUndo()">↶ Отменить</button>
     <button type="button" onclick="glResetCamera()">◎ Вид</button>
@@ -707,7 +708,7 @@
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="gl-zoom" aria-label="Масштаб сцены"><button type="button" onclick="glZoom(-1)" title="Уменьшить">−</button><span id="gl-zoom-value" class="gl-zoom-value">48%</span><button type="button" onclick="glZoom(1)" title="Увеличить">+</button><button type="button" onclick="glResetCamera()" title="Вписать фигуру">Вписать</button></div><span id="gl-scene-label" class="gl-muted">Куб · 3D</span></div>
    </div>
    <div class="gl-canvas-wrap"><canvas id="gl-canvas"></canvas></div>
-   <div class="gl-hint" id="gl-hint">Нажми на фигуру, чтобы поставить точку. Колёсико мыши или кнопки +/− меняют масштаб. Для вращения 3D выбери инструмент «Выбор / вращение» и перетащи сцену.</div>
+   <div class="gl-hint" id="gl-hint">Нажимай на точки, вершины, рёбра и грани для выбора. Перетаскивай пустое место для вращения; режим «Добавить точки» включает размещение точек на поверхности.</div>
   </section>
   <aside class="gl-panel gl-right">
    <div>
@@ -818,7 +819,7 @@ function inside3(poly,p){const a=poly[0],u={x:poly[1].x-a.x,y:poly[1].y-a.y,z:po
 function activePlane(){if(!state.activeSurface)return null;if(state.activeSurface.type==="face"){const f=state.faces[state.activeSurface.index];return f?facePlane(f):null}const c=state.constructions[state.activeSurface.index];return c&&c.type==="plane"?c.equation:null}
 function inside(poly,p){let sign=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],cross=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(cross)>1e-6){if(sign&&Math.sign(cross)!==sign)return false;sign=Math.sign(cross)}}return true}
 function pointInFace(x,y,f){const p=f.map(i=>project(state.vertices[i]));return inside(p,{x,y})}
-function addPoint(p){remember();const id="p-"+Date.now()+"-"+Math.floor(Math.random()*10000),name=String.fromCharCode(65+state.points.length);state.points.push({id,name,x:p.x,y:p.y,z:p.z||0});state.selected=[id];state.preview=null;renderLists();glDraw();say("Точка "+name+" добавлена.");}
+function addPoint(p){remember();const id="p-"+Date.now()+"-"+Math.floor(Math.random()*10000),name="P"+(state.points.length+1);state.points.push({id,name,x:p.x,y:p.y,z:p.z||0});state.selected=[id];state.activeElement={type:"point",id};state.preview=null;renderLists();glDraw();say("Точка "+name+" добавлена.");}
 function hitPoint(x,y){let best=17,found=null,depth=-Infinity;for(const p of state.points){const q=screenPoint(p),d=Math.hypot(q.x-x,q.y-y);if(d<=best&&(q.z||0)>=depth){best=d;depth=q.z||0;found=p}}return found}
 function hitVertex(x,y){let best=15,found=-1,depth=-Infinity;state.vertices.forEach((p,i)=>{const q=screenPoint(p),d=Math.hypot(q.x-x,q.y-y);if(d<=best&&(q.z||0)>=depth){best=d;depth=q.z||0;found=i}});return found}
 function pointerDown(e){
