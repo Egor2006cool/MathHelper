@@ -867,7 +867,7 @@ function pointerDown(e){
  const hp=hitPoint(x,y);
  if(hp){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);state.activeElement={type:"point",id:hp.id};state.activeSurface=null;renderLists();glDraw();return}
  const vi=hitVertex(x,y);
- if(vi>=0){state.selectedVertices=state.selectedVertices.includes(vi)?state.selectedVertices.filter(i=>i!==vi):state.selectedVertices.concat(vi);state.activeElement=state.selectedVertices.length?{type:"vertex",index:vi}:null;state.activeSurface=null;state.selected=[];state.selectedEdges=[];renderLists();glDraw();say("Выбрано вершин: "+state.selectedVertices.length+". Выбери ещё вершину или нажми «Соединить точки».");return}
+ if(vi>=0){state.selectedVertices=state.selectedVertices.includes(vi)?state.selectedVertices.filter(i=>i!==vi):state.selectedVertices.concat(vi);state.activeElement=state.selectedVertices.length?{type:"vertex",index:vi}:null;state.activeSurface=null;state.selectedEdges=[];renderLists();glDraw();say("Выбрано точек и вершин: "+(state.selected.length+state.selectedVertices.length)+". Можно соединить любые две.");return}
 
  const ei=hitEdge(x,y);
  if(ei>=0){const token="e"+ei,wasSelected=state.selectedEdges.includes(token);state.selectedEdges=wasSelected?state.selectedEdges.filter(v=>v!==token):state.selectedEdges.concat(token);state.activeElement=wasSelected?(state.selectedEdges.length?{type:state.selectedEdges[state.selectedEdges.length-1][0]==="e"?"edge":"construction",index:Number(state.selectedEdges[state.selectedEdges.length-1].slice(1))}:null):{type:"edge",index:ei};state.activeSurface=null;state.selected=[];renderLists();glDraw();return}
@@ -929,17 +929,21 @@ window.glTogglePointMode=function(){
 };
 window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];state.selectedVertices=[];state.activeElement=null;state.activeSurface=null;state.pointTarget=null;if(state.pointMode){const b=$("gl-point-mode");b.textContent="✓ Режим добавления точек";glUpdateHint()}renderLists();glDraw()};
 window.glConnectPoints=function(){
- let a=null,b=null,source="points",ps=[];
- if(state.selectedVertices.length===2){a=state.vertices[state.selectedVertices[0]];b=state.vertices[state.selectedVertices[1]];source="vertices"}
- else if(state.selectedVertices.length){say("Для соединения выбери ровно две вершины.");return}
- else {ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length!==2){say("Выбери ровно две вершины или две добавленные точки.");return}a=ps[0];b=ps[1]}
- if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-8){say("Нельзя построить отрезок нулевой длины: выбери разные вершины.");return}
+ const selectedPoints=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);
+ const selectedVertices=state.selectedVertices.filter(i=>Number.isInteger(i)&&state.vertices[i]).map(i=>({x:state.vertices[i].x,y:state.vertices[i].y,z:state.vertices[i].z||0,ref:{kind:"vertex",index:i}}));
+ const endpoints=selectedPoints.map(p=>({x:p.x,y:p.y,z:p.z||0,ref:{kind:"point",id:p.id}})).concat(selectedVertices);
+ if(endpoints.length!==2){say("Выбери ровно две точки в любом сочетании: вершины фигуры и добавленные точки.");return}
+ const [a,b]=endpoints;
+ if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-8){say("Нельзя построить отрезок нулевой длины: выбери две разные точки.");return}
  remember();
- const construction={type:"segment",start:{x:a.x,y:a.y,z:a.z||0},end:{x:b.x,y:b.y,z:b.z||0}};
- if(source==="points")construction.pointIds=ps.map(p=>p.id);else construction.vertexIds=state.selectedVertices.slice();
+ const construction={type:"segment",start:{x:a.x,y:a.y,z:a.z},end:{x:b.x,y:b.y,z:b.z},endpointRefs:[a.ref,b.ref]};
+ const pointIds=endpoints.filter(p=>p.ref.kind==="point").map(p=>p.ref.id);
+ const vertexIds=endpoints.filter(p=>p.ref.kind==="vertex").map(p=>p.ref.index);
+ if(pointIds.length)construction.pointIds=pointIds;
+ if(vertexIds.length)construction.vertexIds=vertexIds;
  state.constructions.push(construction);
  state.constructions.forEach((c,i)=>{if(c.type==="plane")addPlaneIntersectionPoints(c.equation,i)});
- state.selected=[];state.selectedVertices=[];renderLists();glDraw();say(source==="vertices"?"Выбранные вершины соединены отрезком.":"Точки соединены отрезком.");
+ state.selected=[];state.selectedVertices=[];renderLists();glDraw();say("Отрезок между выбранными точками построен.");
 };
 function addPlaneIntersectionPoints(plane,planeIndex){
  if(!plane||!plane.n)return 0;
