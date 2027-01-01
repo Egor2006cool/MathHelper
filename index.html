@@ -824,11 +824,12 @@ function hitPoint(x,y){let best=17,found=null,depth=-Infinity;for(const p of sta
 function hitVertex(x,y){let best=15,found=-1,depth=-Infinity;state.vertices.forEach((p,i)=>{const q=screenPoint(p),d=Math.hypot(q.x-x,q.y-y);if(d<=best&&(q.z||0)>=depth){best=d;depth=q.z||0;found=i}});return found}
 function pointerDown(e){
  const r=canvas().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- const hp=hitPoint(x,y);
- if(hp){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);state.activeElement={type:"point",id:hp.id};state.activeSurface=null;renderLists();glDraw();return}
- const vi=hitVertex(x,y);
- if(vi>=0){state.activeElement={type:"vertex",index:vi};state.activeSurface=null;state.selected=[];renderLists();glDraw();return}
  if(state.pointMode){
+  if(state.pointTarget){
+   const snapped=projectPointToTarget(x,y,state.pointTarget);
+   if(!snapped){say("Щёлкни рядом с выбранным ребром или отрезком, чтобы поставить точку на нём.");return}
+   addPoint(snapped);return;
+  }
   if(state.dimension==="2d"){const sc=Math.min(r.width,r.height)*.34*state.scale;addPoint({x:(x-r.width/2)/sc,y:-(y-r.height/2)/sc,z:0});return}
   let plane=null,faceIndex=pickFace(x,y);
   if(faceIndex>=0){state.activeSurface={type:"face",index:faceIndex};plane=facePlane(state.faces[faceIndex])}
@@ -840,6 +841,12 @@ function pointerDown(e){
   if(state.activeSurface.type==="plane"){const c=state.constructions[state.activeSurface.index];if(!c||!inside(c.polygon.map(project),{x,y})){say("Точка должна находиться внутри выбранной плоскости.");return}}
   addPoint(hit.point);return;
  }
+
+ const hp=hitPoint(x,y);
+ if(hp){state.selected=state.selected.includes(hp.id)?state.selected.filter(id=>id!==hp.id):state.selected.concat(hp.id);state.activeElement={type:"point",id:hp.id};state.activeSurface=null;renderLists();glDraw();return}
+ const vi=hitVertex(x,y);
+ if(vi>=0){state.activeElement={type:"vertex",index:vi};state.activeSurface=null;state.selected=[];renderLists();glDraw();return}
+
  const ei=hitEdge(x,y);
  if(ei>=0){const token="e"+ei;state.selectedEdges=state.selectedEdges.includes(token)?state.selectedEdges.filter(v=>v!==token):state.selectedEdges.concat(token);state.activeElement={type:"edge",index:ei};state.activeSurface=null;state.selected=[];renderLists();glDraw();return}
  const ci=hitConstructionSegment(x,y);
@@ -857,7 +864,37 @@ function renderObjectInfo(){const el=$("gl-object-info");if(!el)return;let html=
 function hitConstructionSegment(x,y){let best=12,found=-1;state.constructions.forEach((c,i)=>{if(c.type!=="segment"||!c.start||!c.end)return;const a=screenPoint(c.start),b=screenPoint(c.end),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);if(dist<best){best=dist;found=i}});return found}
 function screenPoint(p){if(state.dimension==="2d"){const r=canvas().getBoundingClientRect(),sc=Math.min(r.width,r.height)*.34*state.scale;return{x:r.width/2+p.x*sc,y:r.height/2-p.y*sc}}return project(p)}
 function hitEdge(x,y){let best=14,found=-1,depth=-Infinity;state.edges.forEach((e,i)=>{const a=screenPoint(state.vertices[e[0]]),b=screenPoint(state.vertices[e[1]]),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(x-a.x-t*dx,y-a.y-t*dy),z=(a.z||0)+((b.z||0)-(a.z||0))*t;if(dist<best||(dist<=best+1&&z>depth)){best=dist;depth=z;found=i}});return found}
-window.glTogglePointMode=function(){state.pointMode=!state.pointMode;state.tool=state.pointMode?"point":"inspect";const b=$("gl-point-mode");b.classList.toggle("active",state.pointMode);b.textContent=state.pointMode?"✓ Режим добавления точек":"＋ Добавить точки";glUpdateHint()};
+function getPointTarget(){
+ const active=state.activeElement;
+ if(active&&active.type==="edge"&&Number.isInteger(active.index))return{kind:"edge",index:active.index};
+ if(active&&active.type==="construction"&&Number.isInteger(active.index))return{kind:"construction",index:active.index};
+ const token=state.selectedEdges[state.selectedEdges.length-1];
+ if(token)return token[0]==="e"?{kind:"edge",index:Number(token.slice(1))}:{kind:"construction",index:Number(token.slice(1))};
+ return null;
+}
+function pointTargetEndpoints(target){
+ if(!target)return null;
+ if(target.kind==="edge"){const e=state.edges[target.index];return e?[state.vertices[e[0]],state.vertices[e[1]]]:null}
+ const c=state.constructions[target.index];return c&&c.type==="segment"&&c.start&&c.end?[c.start,c.end]:null;
+}
+function projectPointToTarget(x,y,target){
+ const pair=pointTargetEndpoints(target);if(!pair)return null;
+ const a=screenPoint(pair[0]),b=screenPoint(pair[1]),dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+ const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(len2||1)));
+ const distance=Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy));
+ if(distance>28)return null;
+ return{x:pair[0].x+(pair[1].x-pair[0].x)*t,y:pair[0].y+(pair[1].y-pair[0].y)*t,z:(pair[0].z||0)+((pair[1].z||0)-(pair[0].z||0))*t};
+}
+window.glTogglePointMode=function(){
+ const enabling=!state.pointMode;
+ if(enabling){state.pointTarget=getPointTarget();if(state.pointTarget&&!pointTargetEndpoints(state.pointTarget)){state.pointTarget=null}}
+ else state.pointTarget=null;
+ state.pointMode=enabling;state.tool=state.pointMode?"point":"inspect";
+ const b=$("gl-point-mode");b.classList.toggle("active",state.pointMode);
+ b.textContent=state.pointMode?(state.pointTarget?"✓ Точки на выбранном ребре":"✓ Режим добавления точек"):"＋ Добавить точки";
+ glUpdateHint();
+ if(state.pointMode&&state.pointTarget)say("Режим привязан к выбранному "+(state.pointTarget.kind==="edge"?"ребру":"отрезку")+". Щёлкай рядом с ним, чтобы ставить точки строго на линии.");
+};
 window.glClearSelection=function(){state.selected=[];state.selectedEdges=[];state.activeElement=null;state.activeSurface=null;renderLists();glDraw()};
 window.glConnectPoints=function(){const ps=state.selected.map(id=>state.points.find(p=>p.id===id)).filter(Boolean);if(ps.length!==2){say("Для отрезка выбери ровно две точки.");return}remember();state.constructions.push({type:"segment",pointIds:ps.map(p=>p.id),start:{x:ps[0].x,y:ps[0].y,z:ps[0].z},end:{x:ps[1].x,y:ps[1].y,z:ps[1].z}});renderLists();glDraw();say("Точки соединены отрезком.")};
 window.glMakePlane=function(){if(state.dimension!=="3d"||state.selected.length!==3){say("Для плоскости в 3D выбери ровно три точки.");return}const c=makeConstruction();if(c.error){say(c.error);return}if(c.polygon.length<3){say("Плоскость определена, но не пересекает тело многоугольником.");return}remember();state.constructions.push(c);state.preview=null;renderLists();glDraw();say("Плоскость построена по трём точкам.")};
