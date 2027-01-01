@@ -954,13 +954,23 @@ window.glCircleTangents=function(){
 };
 window.glToggleSketch=function(){if(state.dimension!=="2d"){say("Набросок доступен только в 2D.");return}state.sketchMode=!state.sketchMode;say(state.sketchMode?"Режим наброска включён. Рисуй мышью.":"Режим наброска выключен.")};
 let activeAngleKey=null;const visibleAngleKeys=new Set();
-function geoRefKey(ref){return ref&&ref.kind==="vertex"?"v:"+ref.index:ref&&ref.kind==="point"?"p:"+ref.id:""}
-function geoRefName(ref){return constructionPointName(ref)}
+function geoRefKey(ref){return ref&&ref.kind==="vertex"?"v:"+ref.index:ref&&ref.kind==="point"?"p:"+ref.id:ref&&ref.kind==="intersection"?"x:"+ref.key:""}
+function geoRefName(ref){return ref&&ref.kind==="intersection"?ref.name:constructionPointName(ref)}
 function getAllAngles(){
  const nodes=new Map(),addRay=(cr,or,cp,op)=>{const ck=geoRefKey(cr),rk=geoRefKey(or);if(!ck||!rk||ck===rk)return;if(!nodes.has(ck))nodes.set(ck,{ref:cr,p:cp,rays:new Map()});const n=nodes.get(ck);if(!n.rays.has(rk))n.rays.set(rk,{ref:or,p:op})};
  const addSeg=(a,b,ar,br)=>{if(!a||!b||!ar||!br||Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-8)return;addRay(ar,br,a,b);addRay(br,ar,b,a)};
- if(!(state.dimension==="2d"&&state.shape==="circle"))state.edges.forEach((e,i)=>{const ex=state.edgeExtensions[i]||{start:state.vertices[e[0]],end:state.vertices[e[1]]};addSeg(ex.start,ex.end,ex.startRef||{kind:"vertex",index:e[0]},ex.endRef||{kind:"vertex",index:e[1]})});
- state.constructions.forEach(c=>{if(c.type!=="segment"||!c.start||!c.end)return;const refs=c.endpointRefs||[pointRefAt(c.start),pointRefAt(c.end)];addSeg(c.start,c.end,refs[0],refs[1])});
+ const segments=[];
+ if(!(state.dimension==="2d"&&state.shape==="circle"))state.edges.forEach((e,i)=>{const ex=state.edgeExtensions[i]||{start:state.vertices[e[0]],end:state.vertices[e[1]]},ar=ex.startRef||{kind:"vertex",index:e[0]},br=ex.endRef||{kind:"vertex",index:e[1]};addSeg(ex.start,ex.end,ar,br);segments.push({a:ex.start,b:ex.end,ar,br})});
+ state.constructions.forEach((c,i)=>{if(c.type!=="segment"||!c.start||!c.end)return;const refs=c.endpointRefs||[pointRefAt(c.start),pointRefAt(c.end)];addSeg(c.start,c.end,refs[0],refs[1]);if(refs[0]&&refs[1])segments.push({a:c.start,b:c.end,ar:refs[0],br:refs[1]})});
+ if(state.dimension==="2d"){
+  let ix=0;const cross=(a,b)=>a.x*b.y-a.y*b.x;
+  for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
+   const A=segments[i],B=segments[j],r={x:A.b.x-A.a.x,y:A.b.y-A.a.y},q={x:B.a.x-A.a.x,y:B.a.y-A.a.y},v={x:B.b.x-B.a.x,y:B.b.y-B.a.y},den=cross(r,v);if(Math.abs(den)<1e-9)continue;
+   const t=cross(q,v)/den,u=cross(q,r)/den;if(t<=1e-6||t>=1-1e-6||u<=1e-6||u>=1-1e-6)continue;
+   const p={x:A.a.x+t*r.x,y:A.a.y+t*r.y,z:0},ref={kind:"intersection",key:i+":"+j,name:"I"+(++ix)};
+   addRay(ref,A.ar,p,A.a);addRay(ref,A.br,p,A.b);addRay(ref,B.ar,p,B.a);addRay(ref,B.br,p,B.b);
+  }
+ }
  const out=[];nodes.forEach((node,centerKey)=>{const rays=Array.from(node.rays.entries());for(let i=0;i<rays.length;i++)for(let j=i+1;j<rays.length;j++){const [ka,A]=rays[i],[kb,B]=rays[j],u={x:A.p.x-node.p.x,y:A.p.y-node.p.y,z:A.p.z-node.p.z},v={x:B.p.x-node.p.x,y:B.p.y-node.p.y,z:B.p.z-node.p.z},lu=Math.hypot(u.x,u.y,u.z),lv=Math.hypot(v.x,v.y,v.z);if(lu<1e-9||lv<1e-9)continue;const deg=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y+u.z*v.z)/(lu*lv))))*180/Math.PI;if(deg<.01||deg>179.99)continue;out.push({key:centerKey+"|"+[ka,kb].sort().join("|"),refs:[A.ref,node.ref,B.ref],points:[A.p,node.p,B.p],degrees:deg,name:geoRefName(A.ref)+geoRefName(node.ref)+geoRefName(B.ref)})}});
  state.angles.forEach((a,i)=>{if(!a.refs||a.refs.length!==3)return;const ps=a.refs.map(ref=>ref.kind==="vertex"?state.vertices[ref.index]:state.points.find(p=>p.id===ref.id)).filter(Boolean);if(ps.length===3&&!out.some(x=>x.name===a.name&&Math.abs(x.degrees-a.degrees)<.01))out.push({key:"saved:"+i,refs:a.refs,points:ps,degrees:a.degrees,name:a.name||a.refs.map(geoRefName).join("")})});
  return out.sort((a,b)=>a.name.localeCompare(b.name));
